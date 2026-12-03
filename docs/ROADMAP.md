@@ -10,14 +10,19 @@
 - [x] Tạo/sửa/xóa/tìm workflow.
 - [x] Lưu JSON cục bộ qua IPC có validation và lưu file tạm.
 - [x] Chọn thư mục xuất bằng native dialog.
-- [ ] Kiểm thử thủ công trên Windows (chưa thực hiện trong môi trường người dùng).
+- [x] Người dùng đã xác nhận ứng dụng mở trên Windows và workflow còn sau khi khởi động lại.
+- [ ] Chưa kiểm thử đầy đủ Sửa/Xóa và khôi phục dữ liệu.
 - [ ] Unit/e2e tests; CI và gói cài đặt.
 - [ ] UI phù hợp bổ sung theo workflow tham chiếu sau khi kiểm chứng.
 
-## Sprint 2
-- Ghép/cắt video thật qua FFmpeg (kiểm tra đường dẫn, codec, tiến độ và lỗi).
-- Quản lý tác vụ media, lịch sử công việc.
-- Tách storage schema, migration và test.
+## Sprint 2 (triển khai ban đầu; chưa kiểm thử trên máy người dùng)
+- [x] UI Ghép Video và Cắt Video, chọn video và file đầu ra qua hộp thoại Windows.
+- [x] Thực thi FFmpeg: ghép concat demuxer stream-copy (chỉ nguồn tương thích); cắt và mã hóa lại H.264/AAC.
+- [x] Kiểm tra đường dẫn, giới hạn số video và phản hồi lỗi ở giao diện.
+- [ ] Kiểm thử với video thật, codec khác nhau, tiếng Việt trong path và Windows.
+- [ ] Tự nhận diện thông số video, chuẩn hóa trước khi ghép và báo tiến độ.
+- [ ] Hủy tác vụ, lịch sử công việc, kiểm thử tự động và CI.
+- [ ] Khắc phục các cảnh báo npm audit theo phạm vi ảnh hưởng.
 
 ## Sprint 3
 - Adapter cho nhà cung cấp AI qua API chính thức và được cấp quyền.
