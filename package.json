@@ -1,0 +1,17 @@
+{
+  "name": "minmin-video-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent Windows workflow and media studio",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check src/renderer.js"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
