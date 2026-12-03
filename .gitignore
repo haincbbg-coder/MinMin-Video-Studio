@@ -1,0 +1,13 @@
+node_modules/
+dist/
+out/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*_SURVEY_*.zip
+*_RESULT_*.zip
+.DS_Store
