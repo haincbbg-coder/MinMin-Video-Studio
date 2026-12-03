@@ -20,15 +20,25 @@
         <button class="nav-item" data-kind="text_to_audio">♫ <span>Text to Audio<small>Giọng nói AI</small></span></button>
       </nav>
       <p class="section-label">CÔNG CỤ VIDEO</p>
-      <div class="coming">Ghép video · Cắt video · Tải video <small>Sẽ triển khai ở Sprint tiếp theo</small></div>
+      <nav aria-label="Công cụ video"><button class="nav-item" data-kind="merge">⊞ <span>Ghép Video<small>Ghép nhanh tệp tương thích</small></span></button><button class="nav-item" data-kind="cut">✂ <span>Cắt Video<small>Cắt đoạn MP4 bằng FFmpeg</small></span></button></nav><div class="coming">Tải video <small>Chưa triển khai</small></div>
       <p class="section-label">HỆ THỐNG</p>
       <div class="coming">Cài đặt · Nhật ký <small>Chưa triển khai</small></div>
     </aside>
     <main class="main">
-      <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 1 · LOCAL</span></header>
+      <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 2 · LOCAL</span></header>
+      <div id="workflowView">
       <section class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Tìm workflow..." aria-label="Tìm workflow"></label><button class="primary" id="new">＋ Tạo workflow</button></section>
       <section class="panel"><table><thead><tr><th>TÊN WORKFLOW</th><th>MÔ HÌNH</th><th>ĐỊNH DẠNG</th><th>NGÀY TẠO</th><th>THAO TÁC</th></tr></thead><tbody id="rows"></tbody></table><p id="empty" class="empty">Chưa có workflow nào. Chọn “Tạo workflow” để bắt đầu.</p></section>
-      <div class="notice">Đây là bản nền tảng: lưu workflow hoạt động, chưa thực thi tạo media hoặc gọi API nhà cung cấp.</div>
+      <div class="notice">Workflow lưu cục bộ. Chức năng tạo AI chưa kết nối provider.</div>
+      </div>
+      <section id="mediaView" class="panel" hidden>
+        <h2 id="mediaHeading">Ghép Video</h2>
+        <p id="mediaHelp">Chọn từ 2 đến 30 video có cùng codec, độ phân giải, tốc độ khung hình và cấu trúc luồng để ghép không mã hóa lại.</p>
+        <div class="media-actions"><button id="mediaPick" class="primary">Chọn video đầu vào</button><span id="mediaInputs">Chưa chọn video</span></div>
+        <div class="grid" id="cutFields" hidden><label>Điểm bắt đầu (giây)<input id="mediaStart" type="number" min="0" step="0.1" value="0"></label><label>Thời lượng (giây)<input id="mediaDuration" type="number" min="0.1" step="0.1" value="8"></label></div>
+        <div class="media-actions"><button id="mediaOutput">Chọn tệp MP4 đầu ra</button><span id="mediaOutputName">Chưa chọn tệp đầu ra</span></div>
+        <button id="mediaRun" class="primary">Bắt đầu xử lý</button><p class="notice">Cần cài FFmpeg và thêm vào PATH. Ghép video bản đầu chỉ hỗ trợ copy stream tương thích; không tự chuyển codec.</p>
+      </section>
       <p role="status" id="message" class="message" aria-live="polite"></p>
     </main>
   </div>
