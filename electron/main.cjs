@@ -1,0 +1,63 @@
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+
+const MAX_WORKFLOWS = 1000;
+const MAX_FILE_BYTES = 2_000_000;
+function storePath() { return path.join(app.getPath('userData'), 'workflows.json'); }
+function validateWorkflow(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Invalid workflow');
+  const fields = ['id', 'name', 'kind', 'model', 'ratio', 'quality', 'folder', 'createdAt'];
+  for (const key of fields) {
+    if (typeof item[key] !== 'string' || item[key].length > 500) throw new Error('Invalid workflow field: ' + key);
+  }
+  if (!item.name.trim() || !item.id || !Number.isInteger(item.count) || item.count < 1 || item.count > 100) throw new Error('Invalid workflow details');
+  if (!Number.isInteger(item.duration) || item.duration < 1 || item.duration > 3600) throw new Error('Invalid duration');
+  return Object.fromEntries([...fields.map(k => [k, item[k]]), ['count', item.count], ['duration', item.duration]]);
+}
+async function loadWorkflows() {
+  try {
+    const buf = await fs.readFile(storePath());
+    if (buf.length > MAX_FILE_BYTES) throw new Error('Workflow file too large');
+    const parsed = JSON.parse(buf.toString('utf8'));
+    if (!Array.isArray(parsed)) throw new Error('Invalid workflow file');
+    return parsed.map(validateWorkflow);
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
+async function saveWorkflows(event, items) {
+  if (!Array.isArray(items) || items.length > MAX_WORKFLOWS) throw new Error('Too many workflows');
+  const validated = items.map(validateWorkflow);
+  const ids = validated.map(x => x.id);
+  if (new Set(ids).size !== ids.length) throw new Error('Duplicate workflow IDs');
+  const data = JSON.stringify(validated, null, 2);
+  if (Buffer.byteLength(data, 'utf8') > MAX_FILE_BYTES) throw new Error('Workflow data too large');
+  const dest = storePath();
+  await fs.mkdir(path.dirname(dest), { recursive: true });
+  const tmp = dest + '.tmp';
+  await fs.writeFile(tmp, data, { mode: 0o600 });
+  await fs.rename(tmp, dest);
+  return true;
+}
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 1000, minHeight: 650,
+    backgroundColor: '#0b1734',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true }
+  });
+  win.setMenuBarVisibility(false);
+  win.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
+}
+app.whenReady().then(() => {
+  ipcMain.handle('workflows:load', loadWorkflows);
+  ipcMain.handle('workflows:save', saveWorkflows);
+  ipcMain.handle('folder:pick', async (event) => {
+    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { properties: ['openDirectory'] });
+    return result.canceled ? null : (result.filePaths[0] || null);
+  });
+  createWindow();
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
