@@ -3,7 +3,9 @@ const labels = {
   frames_to_video: 'Frames to Video',
   ingredients_to_video: 'Ingredients to Video',
   nano_banana: 'AI Image Studio',
-  text_to_audio: 'Text to Audio'
+  text_to_audio: 'Text to Audio',
+  merge: 'Ghép Video',
+  cut: 'Cắt Video'
 };
 let workflows = [];
 let active = 'text_to_video';
@@ -15,6 +17,14 @@ function notify(message, error = false) {
 }
 function render() {
   $('heading').textContent = labels[active];
+  const isMedia = active === 'merge' || active === 'cut';
+  $('workflowView').hidden = isMedia;
+  $('mediaView').hidden = !isMedia;
+  if (isMedia) {
+    $('mediaHeading').textContent = labels[active];
+    $('cutFields').hidden = active !== 'cut';
+    $('mediaHelp').textContent = active === 'merge' ? 'Chọn 2–30 video tương thích để ghép nhanh không mã hóa lại.' : 'Chọn một video và thời gian bắt đầu, thời lượng cần cắt.';
+  }
   const filter = $('search').value.toLowerCase().trim();
   const visible = workflows.filter(w => w.kind === active && w.name.toLowerCase().includes(filter));
   const rows = $('rows');
@@ -49,7 +59,7 @@ async function persist(next) {
   render();
 }
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
-  active = btn.dataset.kind; $('search').value = ''; render();
+  active = btn.dataset.kind; $('search').value = ''; mediaInputs = []; mediaOutput = null; syncMedia(); render();
 }));
 $('search').addEventListener('input', render);
 $('new').addEventListener('click', () => openEditor());
@@ -87,6 +97,39 @@ $('form').addEventListener('submit', async event => {
     notify('Đã lưu workflow thành công');
   } catch (error) { notify('Lỗi lưu workflow: ' + error.message, true); }
 });
+
+let mediaInputs = [];
+let mediaOutput = null;
+let mediaBusy = false;
+function syncMedia() {
+  $('mediaInputs').textContent = mediaInputs.length ? mediaInputs.length + ' video: ' + mediaInputs.map(x => x.split(/[\\/]/).pop()).join(', ') : 'Chưa chọn video';
+  $('mediaOutputName').textContent = mediaOutput || 'Chưa chọn tệp đầu ra';
+  $('mediaRun').disabled = mediaBusy;
+  $('mediaRun').textContent = mediaBusy ? 'Đang xử lý…' : 'Bắt đầu xử lý';
+}
+$('mediaPick').addEventListener('click', async () => {
+  try {
+    const files = await window.minmin.mediaPickInputs();
+    if (files.length) { mediaInputs = active === 'cut' ? files.slice(0, 1) : files; syncMedia(); }
+  } catch (error) { notify(error.message, true); }
+});
+$('mediaOutput').addEventListener('click', async () => {
+  try { const file = await window.minmin.mediaPickOutput(); if (file) { mediaOutput = file; syncMedia(); } }
+  catch (error) { notify(error.message, true); }
+});
+$('mediaRun').addEventListener('click', async () => {
+  if (!mediaInputs.length || !mediaOutput) return notify('Hãy chọn video đầu vào và tệp đầu ra', true);
+  mediaBusy = true; syncMedia(); notify('Đang chạy FFmpeg, vui lòng không đóng ứng dụng.');
+  try {
+    const result = await window.minmin.mediaRun({
+      mode: active, inputs: mediaInputs, output: mediaOutput,
+      start: $('mediaStart').value, duration: $('mediaDuration').value
+    });
+    notify('Đã xuất video thành công: ' + result.output);
+  } catch (error) { notify('Xử lý thất bại: ' + error.message, true); }
+  finally { mediaBusy = false; syncMedia(); }
+});
+
 (async function init() {
   try { workflows = await window.minmin.load(); render(); }
   catch (error) { notify('Không đọc được dữ liệu: ' + error.message, true); }
