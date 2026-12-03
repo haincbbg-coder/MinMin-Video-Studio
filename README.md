@@ -28,3 +28,36 @@ Dữ liệu workflow được lưu vào thư mục userData của Electron dư�
 - Chỉ đánh dấu tính năng hoàn thành sau khi kiểm thử chạy được.
 
 Xem [docs/ROADMAP.md](docs/ROADMAP.md) để theo dõi phạm vi từng sprint.
+
+## Sprint 2 – Ghép và Cắt Video (bản thử nghiệm)
+
+Yêu cầu FFmpeg được cài và có trong PATH. Trên PowerShell Windows kiểm tra:
+
+```powershell
+ffmpeg -version
+```
+
+Nếu Windows báo không tìm thấy lệnh, có thể cài bằng Windows Package Manager:
+
+```powershell
+winget install --id Gyan.FFmpeg -e
+```
+
+Sau khi cài, **đóng và mở lại PowerShell** rồi chạy lại `ffmpeg -version`.
+
+Cập nhật mã nguồn và khởi động lại ứng dụng (đóng cửa sổ MinMin cũ trước):
+
+```powershell
+cd "$env:USERPROFILE\\Downloads\\MinMin-Video-Studio"
+git pull
+npm start
+```
+
+Trong sidebar, chọn **Ghép Video** hoặc **Cắt Video**. Chọn video đầu vào, chọn vị trí MP4 đầu ra, sau đó bấm **Bắt đầu xử lý**.
+
+**Giới hạn hiện tại:**
+- Ghép Video dùng stream copy để nhanh và không giảm chất lượng; các tệp phải tương thích codec, độ phân giải, fps và track. Nếu nguồn khác nhau, kết quả có thể lỗi hoặc không phát đúng. Luôn thử trên bản sao.
+- Cắt Video mã hóa H.264/AAC bằng libx264 (FFmpeg phải có bộ mã hóa này).
+- Chưa có thanh tiến trình, hủy tác vụ, lịch sử, xử lý video hàng loạt hoặc tải video từ website.
+- Chưa kiểm thử trực tiếp trên máy người dùng. Các tính năng AI vẫn chưa kết nối.
+- Không chạy `npm audit fix --force` trước khi đánh giá tác động thay đổi phiên bản Electron.
