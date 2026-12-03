@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { processMedia } = require('./media.cjs');
 
 const MAX_WORKFLOWS = 1000;
 const MAX_FILE_BYTES = 2_000_000;
@@ -57,6 +58,15 @@ app.whenReady().then(() => {
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { properties: ['openDirectory'] });
     return result.canceled ? null : (result.filePaths[0] || null);
   });
+  ipcMain.handle('media:pickInputs', async event => {
+    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Videos', extensions: ['mp4', 'mov', 'mkv', 'webm', 'avi'] }] });
+    return result.canceled ? [] : result.filePaths;
+  });
+  ipcMain.handle('media:pickOutput', async event => {
+    const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: 'minmin-output.mp4', filters: [{ name: 'MP4', extensions: ['mp4'] }] });
+    return result.canceled ? null : result.filePath;
+  });
+  ipcMain.handle('media:run', (event, spec) => processMedia(spec));
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
