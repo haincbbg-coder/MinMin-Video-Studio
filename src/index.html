@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>MinMin Video Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">M</span><span><b>MinMin</b><small>VIDEO STUDIO</small></span></div>
+      <p class="section-label">TẠO AI</p>
+      <nav id="nav" aria-label="Điều hướng chức năng">
+        <button class="nav-item active" data-kind="text_to_video">◧ <span>Text to Video<small>Tạo video từ prompt</small></span></button>
+        <button class="nav-item" data-kind="frames_to_video">▣ <span>Frames to Video<small>Tạo chuyển động từ ảnh</small></span></button>
+        <button class="nav-item" data-kind="ingredients_to_video">▤ <span>Ingredients to Video<small>Ảnh tham chiếu</small></span></button>
+        <button class="nav-item" data-kind="nano_banana">◇ <span>AI Image Studio<small>Tạo hình ảnh</small></span></button>
+        <button class="nav-item" data-kind="text_to_audio">♫ <span>Text to Audio<small>Giọng nói AI</small></span></button>
+      </nav>
+      <p class="section-label">CÔNG CỤ VIDEO</p>
+      <div class="coming">Ghép video · Cắt video · Tải video <small>Sẽ triển khai ở Sprint tiếp theo</small></div>
+      <p class="section-label">HỆ THỐNG</p>
+      <div class="coming">Cài đặt · Nhật ký <small>Chưa triển khai</small></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 1 · LOCAL</span></header>
+      <section class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Tìm workflow..." aria-label="Tìm workflow"></label><button class="primary" id="new">＋ Tạo workflow</button></section>
+      <section class="panel"><table><thead><tr><th>TÊN WORKFLOW</th><th>MÔ HÌNH</th><th>ĐỊNH DẠNG</th><th>NGÀY TẠO</th><th>THAO TÁC</th></tr></thead><tbody id="rows"></tbody></table><p id="empty" class="empty">Chưa có workflow nào. Chọn “Tạo workflow” để bắt đầu.</p></section>
+      <div class="notice">Đây là bản nền tảng: lưu workflow hoạt động, chưa thực thi tạo media hoặc gọi API nhà cung cấp.</div>
+      <p role="status" id="message" class="message" aria-live="polite"></p>
+    </main>
+  </div>
+  <dialog id="editor" aria-labelledby="dialog-title">
+    <form id="form">
+      <div class="dialog-title"><h2 id="dialog-title">Tạo workflow</h2><button class="icon" type="button" id="close" aria-label="Đóng">×</button></div>
+      <div class="grid">
+        <label>Tên workflow<input name="name" maxlength="120" required placeholder="Ví dụ: Summer Campaign Intro"></label>
+        <label>Loại prompt<select name="kind" id="kind"><option value="text_to_video">Text to Video</option><option value="frames_to_video">Frames to Video</option><option value="ingredients_to_video">Ingredients to Video</option><option value="nano_banana">AI Image Studio</option><option value="text_to_audio">Text to Audio</option></select></label>
+        <label>Mô hình<input name="model" maxlength="100" placeholder="Chưa kết nối provider"></label>
+        <label>Chất lượng<select name="quality"><option>720p</option><option>1080p</option><option>4K</option></select></label>
+        <label>Tỷ lệ khung hình<select name="ratio"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option></select></label>
+        <label>Số kết quả<input type="number" name="count" value="1" min="1" max="100"></label>
+        <label>Thời lượng (giây)<input type="number" name="duration" value="8" min="1" max="3600"></label>
+        <label>Thư mục lưu<div class="folder"><input name="folder" id="folder" readonly placeholder="Chưa chọn"><button type="button" id="pick">Chọn</button></div></label>
+      </div>
+      <div class="actions"><button type="button" id="cancel">Hủy</button><button type="submit" class="primary">Lưu workflow</button></div>
+    </form>
+  </dialog>
+  <script src="renderer.js"></script>
+</body>
+</html>
