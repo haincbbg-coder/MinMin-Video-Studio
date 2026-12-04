@@ -69,4 +69,5 @@
 - [ ] Kiểm thử thực tế với Google Cloud project đã có billing và quyền Veo.
 - [ ] Giá thành ước tính, quota, chi tiết lỗi theo provider và retry an toàn.
 - [ ] Polling tự động, tải nhiều file an toàn khi mất mạng, quản lý batch.
-- [ ] Frames to Video, reference images, AI Image Studio, Text to Audio.
+- [x] Frames to Video (ảnh PNG/JPEG đầu tiên gửi Vertex AI, cần kiểm thử Google Cloud thật).
+- [ ] Ingredients to Video (nhiều ảnh tham chiếu), AI Image Studio, Text to Audio.
