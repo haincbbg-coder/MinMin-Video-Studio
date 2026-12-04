@@ -6,6 +6,7 @@ const path = require('node:path');
 const { processMedia, abortMedia } = require('./media.cjs');
 const { inspectMany, readHistory, addHistory } = require('./media-library.cjs');
 const veo = require('./ai-veo.cjs');
+const aiMedia = require('./ai-media.cjs');
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'minminvideo', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true }
@@ -77,6 +78,40 @@ app.whenReady().then(() => {
       const range = request.headers.get('range');
       return net.fetch(pathToFileURL(file).toString(), { headers: range ? { range } : {} });
     } catch { return new Response('Not found', { status: 404 }); }
+  });
+  ipcMain.handle('aiMedia:history', () => aiMedia.readHistory(app.getPath('userData')));
+  ipcMain.handle('aiMedia:voices', (_event, project, language) => aiMedia.listVoices(project,language));
+  ipcMain.handle('aiMedia:generateImage', async (event, spec) => {
+    const folder=await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {properties:['openDirectory']});
+    if(folder.canceled||!folder.filePaths[0])return {cancelled:true};
+    return aiMedia.generateImages(app.getPath('userData'),spec,folder.filePaths[0]);
+  });
+  ipcMain.handle('aiMedia:synthesize', async (event, spec) => {
+    const folder=await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {properties:['openDirectory']});
+    if(folder.canceled||!folder.filePaths[0])return {cancelled:true};
+    return aiMedia.synthesize(app.getPath('userData'),spec,folder.filePaths[0]);
+  });
+  ipcMain.handle('aiMedia:open', async (_event, id, index=0) => {
+    const entry=(await aiMedia.readHistory(app.getPath('userData'))).find(x=>x.id===id);
+    if(!entry||!Number.isInteger(index)||index<0||index>=entry.files.length)throw new Error('Không tìm thấy kết quả AI');
+    const file=entry.files[index];
+    await fs.access(file);
+    const error=await shell.openPath(file);
+    if(error)throw new Error(error);
+    return true;
+  });
+  ipcMain.handle('aiMedia:reveal', async (_event, id, index=0) => {
+    const entry=(await aiMedia.readHistory(app.getPath('userData'))).find(x=>x.id===id);
+    if(!entry||!Number.isInteger(index)||index<0||index>=entry.files.length)throw new Error('Không tìm thấy kết quả AI');
+    await fs.access(entry.files[index]);
+    shell.showItemInFolder(entry.files[index]);
+    return true;
+  });
+  ipcMain.handle('aiMedia:preview', async (_event,id,index=0) => {
+    const entry=(await aiMedia.readHistory(app.getPath('userData'))).find(x=>x.id===id);
+    if(!entry||!Number.isInteger(index)||index<0||index>=entry.files.length)throw new Error('Không tìm thấy kết quả AI');
+    await fs.access(entry.files[index]);
+    return {url:registerPreview(entry.files[index]),kind:entry.kind};
   });
   ipcMain.handle('ai:pickReferences', async event => {
     const result=await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender),{
