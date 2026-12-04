@@ -178,3 +178,20 @@ Thư mục `release/` dự kiến có bản cài đặt NSIS và bản Portable 
 FFmpeg/FFprobe và gcloud CLI **không đóng kèm EXE**; cần cài riêng và có trong PATH. Sau khi cài, mở lại ứng dụng để nhận biến môi trường. Không có tài khoản hay API token nào được gói vào phần mềm.
 
 Bản 0.2.0 tiếp tục dùng cùng appId/package và cơ chế lưu Electron userData; vẫn cần sao lưu dữ liệu quan trọng trước khi chuyển từ chạy nguồn sang bản cài đặt.
+
+## v0.2.1 — kết nối Workflow đã lưu với AI
+
+Các tab **Text to Video, Frames to Video, Ingredients to Video, AI Image Studio, Text to Audio** nay đều có bảng Workflow. Với Workflow tương ứng, bấm **Áp dụng** để nạp thông số có hỗ trợ sang form tạo AI. Đây chỉ là cấu hình mẫu; không gửi API, không kích hoạt tác vụ, không tự đồng ý chi phí. Cần nhập prompt/ảnh nguồn, kiểm tra model và xác nhận chi phí riêng nếu thực sự muốn tạo.
+
+Các Workflow cũ không mất, nhưng giá trị model do người dùng nhập từ trước có thể không trùng tên model chính thức. Lúc đó MinMin thông báo và để nguyên lựa chọn model hiện tại; không cố gửi model không hỗ trợ. Dữ liệu được lưu tại Electron userData như trước.
+
+Cập nhật Windows:
+
+```powershell
+cd "$env:USERPROFILE\\Downloads\\MinMin-Video-Studio"
+git pull
+npm run check
+npm start
+```
+
+**Chưa xác nhận tương tác bản v0.2.1 trên máy Windows của người dùng.**
