@@ -25,7 +25,7 @@
       <div class="coming">Cài đặt · Nhật ký <small>Chưa triển khai</small></div>
     </aside>
     <main class="main">
-      <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 2 · LOCAL</span></header>
+      <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 2.1 · LOCAL</span></header>
       <div id="workflowView">
       <section class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Tìm workflow..." aria-label="Tìm workflow"></label><button class="primary" id="new">＋ Tạo workflow</button></section>
       <section class="panel"><table><thead><tr><th>TÊN WORKFLOW</th><th>MÔ HÌNH</th><th>ĐỊNH DẠNG</th><th>NGÀY TẠO</th><th>THAO TÁC</th></tr></thead><tbody id="rows"></tbody></table><p id="empty" class="empty">Chưa có workflow nào. Chọn “Tạo workflow” để bắt đầu.</p></section>
@@ -35,9 +35,15 @@
         <h2 id="mediaHeading">Ghép Video</h2>
         <p id="mediaHelp">Chọn 2–30 video khác định dạng, độ phân giải, FPS hoặc codec. MinMin sẽ tự chuyển đổi và ghép.</p>
         <div class="media-actions"><button id="mediaPick" class="primary">Chọn video đầu vào</button><span id="mediaInputs">Chưa chọn video</span></div>
+        <ol id="mediaList" class="media-list" aria-label="Thứ tự video"></ol>
+        <div class="grid" id="mergeOptions">
+          <label>Chất lượng xuất<select id="mediaQuality"><option value="720p">720p</option><option value="1080p" selected>1080p</option><option value="4K">4K</option></select></label>
+          <label>Tỷ lệ khung hình<select id="mediaLayout"><option value="auto">Theo video đầu tiên</option><option value="landscape">Ngang 16:9</option><option value="portrait">Dọc 9:16</option><option value="square">Vuông 1:1</option></select></label>
+        </div>
         <div class="grid" id="cutFields" hidden><label>Điểm bắt đầu (giây)<input id="mediaStart" type="number" min="0" step="0.1" value="0"></label><label>Thời lượng (giây)<input id="mediaDuration" type="number" min="0.1" step="0.1" value="8"></label></div>
         <div class="media-actions"><button id="mediaOutput">Chọn tệp MP4 đầu ra</button><span id="mediaOutputName">Chưa chọn tệp đầu ra</span></div>
-        <button id="mediaRun" class="primary">Bắt đầu xử lý</button><p class="notice">Cần FFmpeg và FFprobe trong PATH. Ghép video tự chuẩn hóa sang H.264/AAC, 30 FPS; giữ tỷ lệ ảnh bằng viền đệm khi cần. Xử lý có thể lâu hơn ghép nhanh.</p>
+        <div class="media-actions"><button id="mediaRun" class="primary">Bắt đầu xử lý</button><button id="mediaCancel" type="button" disabled>Hủy xử lý</button></div>
+        <div id="mediaProgress" class="media-progress" role="status" aria-live="polite">Chưa có tác vụ</div><p class="notice">Cần FFmpeg và FFprobe trong PATH. Ghép video tự chuẩn hóa sang H.264/AAC, 30 FPS; giữ tỷ lệ ảnh bằng viền đệm khi cần. Xử lý có thể lâu hơn ghép nhanh.</p>
       </section>
       <p role="status" id="message" class="message" aria-live="polite"></p>
     </main>
