@@ -29,6 +29,14 @@
 - [ ] Hủy tác vụ, lịch sử công việc, kiểm thử tự động và CI.
 - [ ] Khắc phục các cảnh báo npm audit theo phạm vi ảnh hưởng.
 
+## Sprint 2.2 — thumbnails và lịch sử (mã nguồn đã triển khai)
+- [x] Thumbnail JPEG 200×120 trích bằng FFmpeg cho các video đầu vào đã chọn.
+- [x] Thư viện video đã xuất: thumbnail, tên, ngày/giờ, loại thao tác; mở video hoặc hiện trong Explorer.
+- [x] Lịch sử JSON lưu trong Electron userData (tối đa 80 mục); không đưa video vào Git.
+- [ ] Chưa kiểm thử bản 2.2 trên Windows của người dùng.
+- [ ] Chưa tự nhập lại những video xuất từ các bản cũ; lịch sử bắt đầu từ bản 2.2.
+- [ ] Preview video tích hợp, cảnh báo file đã bị chuyển/xóa, quản lý xóa lịch sử.
+
 ## Sprint 3
 - Adapter cho nhà cung cấp AI qua API chính thức và được cấp quyền.
 - Kho bí mật an toàn; OAuth nếu phù hợp; kiểm soát ngân sách.
