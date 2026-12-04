@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('minmin', Object.freeze({
+  aiPickImage: () => ipcRenderer.invoke('ai:pickImage'),
   aiJobs: () => ipcRenderer.invoke('ai:jobs'),
   aiSubmit: spec => ipcRenderer.invoke('ai:submit', spec),
   aiRefresh: id => ipcRenderer.invoke('ai:refresh', id),
