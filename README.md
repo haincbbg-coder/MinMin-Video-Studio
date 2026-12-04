@@ -62,3 +62,17 @@ Trong sidebar, chọn **Ghép Video** hoặc **Cắt Video**. Chọn video đầ
 - Chưa có thanh tiến trình, hủy tác vụ, lịch sử hoặc tải video từ website. Video có mã hóa DRM/hỏng file hoặc codec không được FFmpeg hỗ trợ vẫn có thể không xử lý được.
 - Người dùng đã xác nhận ghép nhanh đời trước chạy trên Windows. Cơ chế tự chuẩn hóa mới đã kiểm thử ở môi trường Linux với video khác codec/FPS/kích thước và nguồn không âm thanh; chưa xác nhận trên máy Windows của người dùng. Các tính năng AI vẫn chưa kết nối.
 - Không chạy `npm audit fix --force` trước khi đánh giá tác động thay đổi phiên bản Electron.
+
+## Sprint 2.1 – điều khiển ghép video
+
+Đã bổ sung lựa chọn **720p / 1080p / 4K**, khung hình **Tự động / 16:9 / 9:16 / 1:1**, nút **↑ / ↓ / ×** để thay thứ tự hoặc xóa video khỏi danh sách, thông báo **tiến độ theo giai đoạn** (không phải % chính xác), và **Hủy xử lý**. Hủy sẽ kết thúc tiến trình FFmpeg hiện hành, cố gắng dọn file tạm; tác vụ không thể tiếp tục từ giữa.
+
+Đóng ứng dụng rồi cập nhật:
+
+```powershell
+cd "$env:USERPROFILE\\Downloads\\MinMin-Video-Studio"
+git pull
+npm start
+```
+
+**Chưa kiểm thử giao diện bản 2.1 trên Windows.** Thử với bản sao video ngắn trước, nhất là 4K và nút Hủy. Bản này chưa có kéo-thả file hoặc hiển thị tiến độ phần trăm chính xác.
