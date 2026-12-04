@@ -17,10 +17,11 @@
 
 ## Sprint 2 (triển khai ban đầu; chưa kiểm thử trên máy người dùng)
 - [x] UI Ghép Video và Cắt Video, chọn video và file đầu ra qua hộp thoại Windows.
-- [x] Thực thi FFmpeg: ghép concat demuxer stream-copy (chỉ nguồn tương thích); cắt và mã hóa lại H.264/AAC.
+- [x] Ghép thông minh: dùng ffprobe kiểm tra đầu vào, chuyển video khác codec/FPS/kích thước/âm thanh về chuẩn H.264/AAC 30 FPS, giữ tỷ lệ bằng pad, sau đó concat. Cắt và mã hóa lại H.264/AAC.
 - [x] Kiểm tra đường dẫn, giới hạn số video và phản hồi lỗi ở giao diện.
 - [ ] Kiểm thử với video thật, codec khác nhau, tiếng Việt trong path và Windows.
-- [ ] Tự nhận diện thông số video, chuẩn hóa trước khi ghép và báo tiến độ.
+- [x] Tự nhận diện thông số video và chuẩn hóa trước khi ghép (đã smoke test Linux với 2 đầu vào khác thông số).
+- [ ] Thử lại trên Windows; lựa chọn chất lượng/khung hình và báo tiến độ.
 - [ ] Hủy tác vụ, lịch sử công việc, kiểm thử tự động và CI.
 - [ ] Khắc phục các cảnh báo npm audit theo phạm vi ảnh hưởng.
 
