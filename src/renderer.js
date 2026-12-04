@@ -20,7 +20,7 @@ function render() {
   $('heading').textContent = labels[active];
   const isMedia = active === 'merge' || active === 'cut';
   const isAiMedia = active === 'nano_banana' || active === 'text_to_audio';
-  $('workflowView').hidden = isMedia || isAiMedia || active === 'system_check';
+  $('workflowView').hidden = isMedia || active === 'system_check';
   $('systemCheckView').hidden = active !== 'system_check';
   $('aiMediaView').hidden = !isAiMedia;
   if(isAiMedia) {
@@ -62,7 +62,7 @@ function render() {
       const td = document.createElement('td'); td.textContent = value; tr.append(td);
     }
     const action = document.createElement('td');
-    for (const [label, command] of [['Sửa', 'edit'], ['Xóa', 'delete']]) {
+    for (const [label, command] of [['Áp dụng', 'apply'], ['Sửa', 'edit'], ['Xóa', 'delete']]) {
       const btn = document.createElement('button'); btn.textContent = label; btn.dataset.action = command; btn.dataset.id = wf.id; action.append(btn);
     }
     tr.append(action); rows.append(tr);
@@ -79,6 +79,50 @@ function openEditor(wf = null) {
   }
   if (!wf) $('kind').value = active;
   $('editor').showModal();
+}
+// A saved workflow is a preset only. Applying it never submits a paid AI request.
+function setSelectValue(element, value) {
+  if (!value) return false;
+  const option = [...element.options].find(opt => opt.value === String(value));
+  if (!option) return false;
+  element.value = option.value;
+  return true;
+}
+function applyWorkflow(wf) {
+  if (!wf || wf.kind !== active) {
+    notify('Workflow không thuộc module đang mở.', true);
+    return;
+  }
+  const supported = ['text_to_video','frames_to_video','ingredients_to_video','nano_banana','text_to_audio'];
+  if (!supported.includes(active)) {
+    notify('Module này chưa hỗ trợ áp dụng Workflow.', true);
+    return;
+  }
+  const missing = [];
+  if (['text_to_video','frames_to_video','ingredients_to_video'].includes(active)) {
+    if (wf.model && !setSelectValue($('veoModel'), wf.model)) missing.push('model');
+    if (!setSelectValue($('veoRatio'), wf.ratio)) missing.push('tỷ lệ khung hình');
+    if (active === 'ingredients_to_video') {
+      $('veoDuration').value = '8';
+      $('veoCount').value = '1';
+      if (wf.duration !== 8 || wf.count !== 1) missing.push('thời lượng/số video (chế độ ảnh tham chiếu chỉ hỗ trợ 8 giây, 1 video)');
+    } else {
+      if (!setSelectValue($('veoDuration'), wf.duration)) missing.push('thời lượng');
+      if (!setSelectValue($('veoCount'), wf.count)) missing.push('số video');
+    }
+    $('veoConsent').checked = false;
+  } else if (active === 'nano_banana') {
+    if (wf.model && !setSelectValue($('aiImageModel'), wf.model)) missing.push('model');
+    if (!setSelectValue($('aiImageRatio'), wf.ratio)) missing.push('tỷ lệ');
+    if (!setSelectValue($('aiImageCount'), wf.count)) missing.push('số ảnh');
+    $('aiMediaConsent').checked = false;
+  } else {
+    if (wf.model && !setSelectValue($('aiAudioVoice'), wf.model)) missing.push('giọng đọc (cần tải danh sách giọng từ Google trước)');
+    $('aiMediaConsent').checked = false;
+  }
+  notify('Đã nạp preset “' + wf.name + '”. ' + (missing.length
+    ? 'Một số lựa chọn không được hỗ trợ: ' + missing.join(', ') + '. Vui lòng kiểm tra lại trước khi tạo.'
+    : 'Kiểm tra prompt, đầu vào và chi phí trước khi tạo.'), missing.length > 0);
 }
 async function persist(next) {
   await window.minmin.save(next);
@@ -106,6 +150,7 @@ $('rows').addEventListener('click', async event => {
   const wf = workflows.find(x => x.id === button.dataset.id);
   if (!wf) return;
   if (button.dataset.action === 'edit') return openEditor(wf);
+  if (button.dataset.action === 'apply') return applyWorkflow(wf);
   if (!confirm('Xóa workflow “' + wf.name + '”?')) return;
   try { await persist(workflows.filter(x => x.id !== wf.id)); notify('Đã xóa workflow'); }
   catch (error) { notify('Không thể xóa: ' + error.message, true); }
