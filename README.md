@@ -105,3 +105,21 @@ npm start
 ```
 
 **Lưu ý**: Sprint 2.3 đã kiểm tra cú pháp và đối chiếu mã nguồn giao diện/IPC, nhưng chưa có kiểm thử giao diện thực tế trên Windows. Preview phụ thuộc khả năng phát codec của Electron; nếu không mở được, dùng nút **Mở video** qua trình phát mặc định của Windows. Kéo thả file sử dụng `webUtils.getPathForFile` và cần thử trên Electron Windows đang cài.
+
+## Sprint 3 — Text to Video thực tế qua Vertex AI (thử nghiệm, chưa kết nối tài khoản)
+
+**Lưu ý về model:** Từ 22/10/2026, Veo 3.1 Preview của Gemini API đã ngừng. MinMin **không dùng các model preview cũ**. Sprint này dùng Vertex AI Veo 3.1 GA tại `us-central1` với model `veo-3.1-fast-generate-001` hoặc `veo-3.1-generate-001`.
+
+**Điều kiện trước khi chạy tác vụ có phí:**
+
+1. Có Google Cloud project, billing và API Vertex AI được bật, đủ quyền sử dụng Veo (tùy region/quota/tài khoản), cùng Cloud Storage bucket được phép ghi/đọc.
+2. Cài Google Cloud CLI từ trang chính thức: https://cloud.google.com/sdk/docs/install
+3. Đăng nhập tại máy Windows bằng `gcloud auth login` và `gcloud config set project YOUR_PROJECT_ID`; xác nhận `gcloud auth print-access-token` hoạt động (đừng gửi token lên chat).
+4. MinMin > **Text to Video**: nhập Project ID và `gs://TEN_BUCKET/THU_MUC`, chọn model, prompt, 16:9 hoặc 9:16, 4/6/8 giây, số clip 1–4.
+5. Tick ô chấp nhận chi phí và xác nhận lần thứ hai để gửi. Khi trả về operation, bấm **Kiểm tra trạng thái** và sau khi Google hoàn thành bấm **Tải về máy**.
+
+Không có API Key nào phải dán vào MinMin: ứng dụng đọc **access token tạm thời** từ tài khoản gcloud đã đăng nhập tại máy, không ghi token vào file. Danh sách tác vụ (gồm nội dung prompt) được lưu cục bộ dưới Electron userData `ai-veo-jobs.json`; cần bảo vệ nếu prompt có bí mật.
+
+**Giới hạn:** Tác vụ tạo video có thể phát sinh phí ngay cả khi không tải về. Chưa có ước tính giá, tự động polling, hủy tác vụ phía Google, queue concurrency, preview Veo trước khi tải, image-to-video hay AI image. Việc đóng MinMin **không hủy** tác vụ đang chạy trên Google. Không dùng ứng dụng tham chiếu HELIAI hay API nội bộ của họ.
+
+**Trạng thái kiểm thử:** Kiểm tra cú pháp và kiểm thử validation offline; **chưa gửi lệnh Veo thật tới Google Cloud của bố**, nên chưa thể xác nhận quyền/quota/giá hay kết quả mp4. Bố không cần cấp token hay mật khẩu cho con.
