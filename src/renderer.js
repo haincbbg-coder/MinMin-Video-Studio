@@ -19,7 +19,10 @@ function render() {
   $('heading').textContent = labels[active];
   const isMedia = active === 'merge' || active === 'cut';
   $('workflowView').hidden = isMedia;
-  $('veoView').hidden = active !== 'text_to_video';
+  $('veoView').hidden = active !== 'text_to_video' && active !== 'frames_to_video';
+  $('veoHeading').textContent = active === 'frames_to_video'
+    ? 'Veo 3.1 · Tạo video từ ảnh' : 'Veo 3.1 · Tạo video từ văn bản';
+  $('veoImageArea').hidden = active !== 'frames_to_video';
   $('mediaView').hidden = !isMedia;
   if (isMedia) {
     $('mediaHeading').textContent = labels[active];
@@ -369,6 +372,11 @@ $('mediaRun').addEventListener('click', async () => {
 })();
 
 let veoBusy = false;
+let veoImagePath = null;
+$('veoPickImage').addEventListener('click', async () => {
+  try { const file=await window.minmin.aiPickImage(); if(file){veoImagePath=file;$('veoImageName').textContent=file.split(/[\\/]/).pop();} }
+  catch(error) {veoMessage('Không chọn được ảnh: '+error.message,true);}
+});
 function veoMessage(message, error = false) {
   $('veoNotice').textContent = message;
   $('veoNotice').style.color = error ? '#ffa5aa' : '#9fe2bd';
@@ -381,7 +389,7 @@ function renderVeoJobs(items) {
     const card = document.createElement('article');
     card.className = 'veo-job';
     const heading = document.createElement('strong');
-    heading.textContent = (job.model || 'Veo') + ' · ' + ({submitted:'Đã gửi',running:'Đang tạo',done:'Hoàn thành',error:'Lỗi'}[job.status] || job.status);
+    heading.textContent = (job.kind==='image_to_video'?'Ảnh → Video · ':'Text → Video · ') + (job.model || 'Veo') + ' · ' + ({submitted:'Đã gửi',running:'Đang tạo',done:'Hoàn thành',error:'Lỗi'}[job.status] || job.status);
     const info = document.createElement('p');
     info.textContent = new Date(job.createdAt).toLocaleString('vi-VN') + ' · ' + job.count + ' video · ' + job.duration + ' giây';
     const prompt = document.createElement('p');
@@ -413,8 +421,11 @@ $('veoSubmit').addEventListener('click', async () => {
     project:$('veoProject').value.trim(),bucket:$('veoBucket').value.trim(),
     model:$('veoModel').value,prompt:$('veoPrompt').value.trim(),
     ratio:$('veoRatio').value,duration:Number($('veoDuration').value),
-    count:Number($('veoCount').value),confirmPaid:true
+    count:Number($('veoCount').value),confirmPaid:true,
+    kind:active === 'frames_to_video'?'image_to_video':'text_to_video',
+    imagePath:active==='frames_to_video'?veoImagePath:null
   };
+  if(spec.kind==='image_to_video'&&!spec.imagePath) return veoMessage('Cần chọn ảnh khung hình đầu tiên.',true);
   if(!confirm('Gửi '+spec.count+' video '+spec.duration+' giây tới Google Cloud '+spec.model+'? Tác vụ này CÓ THỂ PHÁT SINH CHI PHÍ.')) return;
   veoBusy=true;$('veoSubmit').disabled=true;
   veoMessage('Đang gửi tác vụ tới Google Cloud...');
