@@ -1,0 +1,155 @@
+'use strict';
+// Official Vertex AI Veo 3.1 GA REST. Credentials come from the user's gcloud CLI session.
+// No token or service-account key is ever stored by MinMin.
+const { spawn } = require('node:child_process');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const MODELS = new Set(['veo-3.1-fast-generate-001','veo-3.1-generate-001']);
+const LOCATION = 'us-central1';
+const MAX_JOBS = 120;
+let submitting = false;
+
+function nonEmpty(value, name, max = 300) {
+  if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Error(name + ' không hợp lệ');
+  return value.trim();
+}
+function validateConfig(c) {
+  if (!c || typeof c !== 'object') throw new Error('Chưa cấu hình Google Cloud');
+  const project = nonEmpty(c.project, 'Project ID', 64);
+  if (!/^[a-z][a-z0-9-]{4,62}$/.test(project)) throw new Error('Project ID Google Cloud không hợp lệ');
+  const bucket = nonEmpty(c.bucket, 'Đường dẫn Cloud Storage', 600).replace(/\/+$/, '');
+  if (!/^gs:\/\/[a-z0-9][a-z0-9._-]{2,220}(\/[a-zA-Z0-9_./-]+)?$/.test(bucket) || bucket.includes('..')) {
+    throw new Error('Đường dẫn lưu phải bắt đầu bằng gs://bucket/tùy-chọn');
+  }
+  return {project, bucket};
+}
+function checkedModel(value) {
+  if (!MODELS.has(value)) throw new Error('Model không nằm trong danh sách đã xác minh');
+  return value;
+}
+function filePath(userData) { return path.join(userData, 'ai-veo-jobs.json'); }
+async function readJobs(userData) {
+  try {
+    const data = await fs.readFile(filePath(userData), 'utf8');
+    if (data.length > 900000) throw new Error('File tác vụ quá lớn');
+    const entries = JSON.parse(data);
+    return Array.isArray(entries) ? entries.slice(0, MAX_JOBS) : [];
+  } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+}
+async function saveJobs(userData, items) {
+  const dest = filePath(userData);
+  await fs.mkdir(userData, {recursive:true});
+  const temp = dest + '.tmp';
+  await fs.writeFile(temp, JSON.stringify(items.slice(0, MAX_JOBS), null, 2), {mode:0o600});
+  await fs.rename(temp,dest);
+}
+function runGcloud(args, timeout = 45000) {
+  return new Promise((resolve,reject)=>{
+    const child=spawn(process.platform==='win32' ? 'gcloud.cmd' : 'gcloud', args,
+      {shell:process.platform==='win32',windowsHide:true,stdio:['ignore','pipe','pipe']});
+    let out='',err='';
+    const timer=setTimeout(()=>child.kill(),timeout);
+    child.stdout.on('data',b=>{out+=b.toString();if(out.length>1000000)child.kill();});
+    child.stderr.on('data',b=>{err=(err+b.toString()).slice(-1500);});
+    child.on('error',e=>{clearTimeout(timer);reject(new Error('Không chạy được gcloud CLI: '+e.message));});
+    child.on('close',code=>{clearTimeout(timer);if(code===0)resolve(out.trim());
+      else reject(new Error('gcloud chưa đăng nhập hoặc thiếu quyền: '+err.slice(-500)));});
+  });
+}
+async function authToken() {
+  const token=await runGcloud(['auth','print-access-token']);
+  if(!token || !/^[\w.\-]+$/.test(token))throw new Error('Không nhận được access token hợp lệ từ gcloud');
+  return token;
+}
+async function googlePost(url, body) {
+  const token=await authToken();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),45000);
+  try {
+    const response=await fetch(url, {method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify(body),signal:controller.signal});
+    const raw=await response.text();
+    let json;
+    try {json=JSON.parse(raw);} catch {throw new Error('Google trả dữ liệu không hợp lệ, HTTP '+response.status);}
+    if(!response.ok)throw new Error('Google Cloud HTTP '+response.status+': '+String(json.error?.message||'Yêu cầu thất bại').slice(0,350));
+    return json;
+  } finally {clearTimeout(timer);}
+}
+function endpoint(project, model, action) {
+  return 'https://us-central1-aiplatform.googleapis.com/v1/projects/'+encodeURIComponent(project)+
+    '/locations/'+LOCATION+'/publishers/google/models/'+checkedModel(model)+':'+action;
+}
+function validateSubmission(spec) {
+  if(!spec || spec.confirmPaid !== true)throw new Error('Bố phải xác nhận tác vụ có thể phát sinh phí trước khi gửi');
+  const {project,bucket}=validateConfig(spec);
+  const model=checkedModel(spec.model);
+  const prompt=nonEmpty(spec.prompt,'Prompt',12000);
+  const ratio=spec.ratio==='9:16'?'9:16':spec.ratio==='16:9'?'16:9':null;
+  if(!ratio)throw new Error('Chỉ hỗ trợ 16:9 hoặc 9:16');
+  const duration=Number(spec.duration);
+  if(![4,6,8].includes(duration))throw new Error('Thời lượng chỉ được 4, 6 hoặc 8 giây');
+  const count=Number(spec.count);
+  if(!Number.isInteger(count)||count<1||count>4)throw new Error('Số lượng kết quả phải từ 1 đến 4');
+  return {project,bucket,model,prompt,ratio,duration,count};
+}
+async function submit(userData, spec) {
+  if(submitting)throw new Error('Đang gửi yêu cầu khác');
+  const cfg=validateSubmission(spec);
+  submitting=true;
+  try {
+    const jobId=crypto.randomUUID();
+    // Distinct output prefix prevents collision across jobs.
+    const outputPrefix=cfg.bucket+'/minmin-'+jobId+'/';
+    const data=await googlePost(endpoint(cfg.project,cfg.model,'predictLongRunning'),{
+      instances:[{prompt:cfg.prompt}],
+      parameters:{storageUri:outputPrefix,sampleCount:cfg.count,durationSeconds:cfg.duration,aspectRatio:cfg.ratio}
+    });
+    if(typeof data.name!=='string'||!data.name.startsWith('projects/'+cfg.project+'/locations/'+LOCATION+'/')) {
+      throw new Error('Google đã phản hồi nhưng thiếu tên operation; kiểm tra nhật ký trên Google Cloud Console');
+    }
+    const job={id:jobId,provider:'vertex-veo',status:'submitted',project:cfg.project,model:cfg.model,
+      prompt:cfg.prompt,ratio:cfg.ratio,duration:cfg.duration,count:cfg.count,
+      operation:data.name,outputPrefix,outputs:[],createdAt:new Date().toISOString(),checkedAt:null,error:null};
+    const items=await readJobs(userData);
+    await saveJobs(userData,[job,...items]);
+    return job;
+  } finally {submitting=false;}
+}
+async function refresh(userData,id) {
+  const items=await readJobs(userData);
+  const index=items.findIndex(x=>x.id===id);
+  if(index<0)throw new Error('Không tìm thấy tác vụ');
+  const job=items[index];
+  if(job.status==='done'||job.status==='error')return job;
+  if(!job.operation.startsWith('projects/'+job.project+'/locations/'+LOCATION+'/publishers/google/models/'+job.model+'/operations/')) {
+    throw new Error('Operation không khớp dự án và model');
+  }
+  const result=await googlePost(endpoint(job.project,job.model,'fetchPredictOperation'),{operationName:job.operation});
+  job.checkedAt=new Date().toISOString();
+  if(result.done) {
+    job.status=result.error?'error':'done';
+    job.error=result.error?String(result.error.message||'Google không tạo được video').slice(0,400):null;
+    job.outputs=Array.isArray(result.response?.videos)
+      ?result.response.videos.map(v=>v.gcsUri).filter(v=>typeof v==='string'&&v.startsWith('gs://')):[];
+    if(job.status==='done'&&!job.outputs.length) job.error='Hoàn tất nhưng Google chưa trả về đường dẫn video; kiểm tra Cloud Storage.';
+  } else job.status='running';
+  items[index]=job;
+  await saveJobs(userData,items);
+  return job;
+}
+async function download(userData,id,directory) {
+  const items=await readJobs(userData);
+  const job=items.find(x=>x.id===id);
+  if(!job||job.status!=='done'||!job.outputs?.length)throw new Error('Tác vụ chưa có video để tải');
+  if(typeof directory!=='string'||!path.isAbsolute(directory))throw new Error('Thư mục tải không hợp lệ');
+  await fs.access(directory);
+  for(const uri of job.outputs) {
+    if(!uri.startsWith(job.outputPrefix))throw new Error('Video không thuộc tác vụ đã tạo');
+    // gcloud CLI handles Google Cloud Storage access controls; no arbitrary command injection.
+    await runGcloud(['storage','cp',uri,directory],5*60*1000);
+  }
+  return {ok:true,count:job.outputs.length,directory};
+}
+module.exports={validateSubmission,readJobs,submit,refresh,download};
