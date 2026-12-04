@@ -78,6 +78,13 @@ app.whenReady().then(() => {
       return net.fetch(pathToFileURL(file).toString(), { headers: range ? { range } : {} });
     } catch { return new Response('Not found', { status: 404 }); }
   });
+  ipcMain.handle('ai:pickReferences', async event => {
+    const result=await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender),{
+      properties:['openFile','multiSelections'],filters:[{name:'JPEG / PNG',extensions:['jpg','jpeg','png']}]
+    });
+    if(result.canceled)return [];
+    return result.filePaths.slice(0,3);
+  });
   ipcMain.handle('ai:pickImage', async event => {
     const result=await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender),{
       properties:['openFile'],filters:[{name:'JPEG / PNG',extensions:['jpg','jpeg','png']}]
