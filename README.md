@@ -123,3 +123,11 @@ Không có API Key nào phải dán vào MinMin: ứng dụng đọc **access to
 **Giới hạn:** Tác vụ tạo video có thể phát sinh phí ngay cả khi không tải về. Chưa có ước tính giá, tự động polling, hủy tác vụ phía Google, queue concurrency, preview Veo trước khi tải, image-to-video hay AI image. Việc đóng MinMin **không hủy** tác vụ đang chạy trên Google. Không dùng ứng dụng tham chiếu HELIAI hay API nội bộ của họ.
 
 **Trạng thái kiểm thử:** Kiểm tra cú pháp và kiểm thử validation offline; **chưa gửi lệnh Veo thật tới Google Cloud của bố**, nên chưa thể xác nhận quyền/quota/giá hay kết quả mp4. Bố không cần cấp token hay mật khẩu cho con.
+
+## Sprint 3B – Frames to Video (khung hình đầu tiên)
+
+Trong tab **Frames to Video**, dùng cùng cấu hình Google Cloud của Text to Video, chọn **ảnh PNG/JPEG** từ máy và nhập prompt mô tả chuyển động. Bấm xác nhận chi phí rồi gửi tác vụ Veo 3.1 GA. Ứng dụng kiểm tra phần mở rộng, chữ ký ảnh và kích thước tối đa 10 MB trước khi gửi ảnh lên Google Cloud. File ảnh gốc không bị di chuyển hoặc xóa, và không được lưu trong lịch sử tác vụ (chỉ lưu tên file).
+
+Ảnh được gửi tới API Vertex AI theo trường `instances[].image.bytesBase64Encoded`. Chỉ bật khi người dùng chọn ảnh và xác nhận tính phí. Tính năng chưa được kiểm chứng bằng tài khoản Google Cloud thực tế; các quyền, model và giới hạn quota phụ thuộc dự án.
+
+**Không gửi ảnh chứa dữ liệu nhạy cảm, thông tin nội bộ hoặc người chưa đồng ý sử dụng cho dịch vụ AI.**
