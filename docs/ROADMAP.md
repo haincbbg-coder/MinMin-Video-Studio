@@ -46,3 +46,15 @@
 - Không giả lập job AI là job thật.
 - Không gọi endpoint nội bộ hoặc vượt captcha của nhà cung cấp.
 - Không phát hành binary trước khi kiểm thử bảo mật, bản quyền và chức năng.
+
+## Sprint 2.3 — Video Workspace (đã triển khai mã nguồn, chờ xác nhận trên Windows)
+- [x] Xem trước video trong ứng dụng qua custom protocol chỉ cấp URL tạm theo token cho file được chọn/lịch sử.
+- [x] Kéo thả video từ Explorer vào vùng nhận file (Electron webUtils).
+- [x] Kéo thả thay đổi thứ tự video trong danh sách.
+- [x] FFprobe đọc duration, width, height và FPS; hiển thị ở danh sách đầu vào.
+- [x] Tiến độ % dựa trên FFmpeg out_time so với độ dài video (ước lượng, 90–100% hoàn thiện).
+- [x] Lọc lịch sử theo tên và loại thao tác; bố cục card lưới.
+- [ ] Windows E2E: preview local protocol, drag-drop native file, mixed codecs, progress và hủy tác vụ.
+- [ ] HTML5 Chromium không phát được mọi codec; có nút mở file bằng trình phát hệ thống.
+- [ ] Không nhận dạng video đầu ra bị xóa/đổi đường dẫn trước khi người dùng bấm mở.
+- [ ] Chưa có clip timeline, chỉnh âm lượng hay ghép theo crossfade.
