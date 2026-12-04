@@ -67,6 +67,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
 }
 app.whenReady().then(() => {
+  ipcMain.handle('app:version', () => app.getVersion());
   protocol.handle('minminvideo', async request => {
     try {
       const url = new URL(request.url);
