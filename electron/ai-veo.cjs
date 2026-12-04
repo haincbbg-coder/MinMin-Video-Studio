@@ -3,6 +3,9 @@
 // No token or service-account key is ever stored by MinMin.
 const { spawn } = require('node:child_process');
 const fs = require('node:fs/promises');
+const fsSync = require('node:fs');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
@@ -140,16 +143,39 @@ async function refresh(userData,id) {
   return job;
 }
 async function download(userData,id,directory) {
-  const items=await readJobs(userData);
-  const job=items.find(x=>x.id===id);
+  const jobs=await readJobs(userData);
+  const job=jobs.find(x=>x.id===id);
   if(!job||job.status!=='done'||!job.outputs?.length)throw new Error('Tác vụ chưa có video để tải');
   if(typeof directory!=='string'||!path.isAbsolute(directory))throw new Error('Thư mục tải không hợp lệ');
   await fs.access(directory);
+  const token=await authToken();
+  let completed=0;
   for(const uri of job.outputs) {
     if(!uri.startsWith(job.outputPrefix))throw new Error('Video không thuộc tác vụ đã tạo');
-    // gcloud CLI handles Google Cloud Storage access controls; no arbitrary command injection.
-    await runGcloud(['storage','cp',uri,directory],5*60*1000);
+    const match=/^gs:\/\/([^/]+)\/(.+)$/.exec(uri);
+    if(!match)throw new Error('Đường dẫn Cloud Storage không hợp lệ');
+    const [,bucket,objectName]=match;
+    const name=path.posix.basename(objectName);
+    if(!/^[\w.-]{1,180}\.mp4$/i.test(name))throw new Error('Tên file MP4 trên Cloud Storage không hợp lệ');
+    const target=path.join(directory,name);
+    const temporary=path.join(directory,'.minmin-'+crypto.randomUUID()+'.download');
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),5*60*1000);
+    try {
+      const url='https://storage.googleapis.com/storage/v1/b/'+encodeURIComponent(bucket)+
+        '/o/'+encodeURIComponent(objectName)+'?alt=media';
+      const response=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:controller.signal});
+      if(!response.ok||!response.body)throw new Error('Không tải được video từ Cloud Storage (HTTP '+response.status+')');
+      const size=Number(response.headers.get('content-length')||0);
+      if(size>2*1024*1024*1024)throw new Error('Video lớn hơn giới hạn 2 GB của bản thử nghiệm');
+      await pipeline(Readable.fromWeb(response.body),fsSync.createWriteStream(temporary,{flags:'wx'}));
+      await fs.copyFile(temporary,target,fsSync.constants.COPYFILE_EXCL);
+      completed++;
+    } finally {
+      clearTimeout(timer);
+      await fs.rm(temporary,{force:true}).catch(()=>{});
+    }
   }
-  return {ok:true,count:job.outputs.length,directory};
+  return {ok:true,count:completed,directory};
 }
 module.exports={validateSubmission,readJobs,submit,refresh,download};
