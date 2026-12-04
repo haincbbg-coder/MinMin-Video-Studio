@@ -18,7 +18,16 @@ function notify(message, error = false) {
 function render() {
   $('heading').textContent = labels[active];
   const isMedia = active === 'merge' || active === 'cut';
-  $('workflowView').hidden = isMedia;
+  const isAiMedia = active === 'nano_banana' || active === 'text_to_audio';
+  $('workflowView').hidden = isMedia || isAiMedia;
+  $('aiMediaView').hidden = !isAiMedia;
+  if(isAiMedia) {
+    $('aiMediaHeading').textContent=active === 'nano_banana'?'AI Image Studio · Imagen 4':'Text to Audio · Cloud TTS';
+    $('aiImageFields').hidden=active !== 'nano_banana';
+    $('aiAudioFields').hidden=active !== 'text_to_audio';
+    $('aiMediaGenerate').textContent=active === 'nano_banana'?'Tạo ảnh AI':'Tạo giọng đọc';
+    $('aiMediaConsent').checked=false;
+  }
   $('veoView').hidden = !['text_to_video','frames_to_video','ingredients_to_video'].includes(active);
   $('veoHeading').textContent = ({
     text_to_video:'Veo 3.1 · Tạo video từ văn bản',
@@ -499,3 +508,129 @@ setInterval(async () => {
   } finally { veoPolling = false; }
 }, 45000);
 
+
+let aiMediaBusy=false;
+let aiMediaHistoryCache=[];
+let aiMediaPreviewSrc=null;
+function aiMediaNotice(message,error=false) {
+  $('aiMediaStatus').textContent=message;
+  $('aiMediaStatus').style.color=error?'#ffa1a9':'#a6eccb';
+}
+for(const id of ['aiMediaProject']){
+  try {$(id).value=localStorage.getItem('minmin-'+id)||localStorage.getItem('minmin-veoProject')||'';} catch {}
+  $(id).addEventListener('change',()=>{
+    try {localStorage.setItem('minmin-'+id,$(id).value.trim());}catch {}
+  });
+}
+function closeAiMediaPreview() {
+  $('aiMediaPreviewAudio').pause();
+  $('aiMediaPreviewAudio').removeAttribute('src');
+  $('aiMediaPreviewAudio').load();
+  $('aiMediaPreviewImage').removeAttribute('src');
+  $('aiMediaPreviewBox').hidden=true;
+}
+$('aiMediaPreviewClose').addEventListener('click',closeAiMediaPreview);
+$('aiAudioLanguage').addEventListener('change',()=>{
+  $('aiAudioVoice').replaceChildren();
+  const opt=document.createElement('option');opt.value='';opt.textContent='Bấm Tải giọng đọc';
+  $('aiAudioVoice').append(opt);
+});
+$('aiAudioLoadVoices').addEventListener('click',async()=>{
+  const project=$('aiMediaProject').value.trim();
+  if(!project)return aiMediaNotice('Nhập Google Cloud Project ID trước khi tải giọng đọc',true);
+  $('aiAudioLoadVoices').disabled=true;
+  try{
+    aiMediaNotice('Đang đọc danh sách giọng nói từ Google Cloud...');
+    const voices=await window.minmin.aiMediaVoices(project,$('aiAudioLanguage').value);
+    const select=$('aiAudioVoice');select.replaceChildren();
+    if(!voices.length)throw new Error('Google chưa trả về giọng đọc cho ngôn ngữ này');
+    for(const voice of voices){
+      const option=document.createElement('option');option.value=voice.name;
+      option.textContent=voice.name+' · '+voice.gender;
+      select.append(option);
+    }
+    aiMediaNotice('Đã tìm thấy '+voices.length+' giọng đọc. Việc tải danh sách không tạo audio.');
+  }catch(e){aiMediaNotice('Không tải được giọng đọc: '+e.message,true);}
+  finally{$('aiAudioLoadVoices').disabled=false;}
+});
+async function refreshAiMediaHistory() {
+  try{
+    aiMediaHistoryCache=await window.minmin.aiMediaHistory();
+    const container=$('aiMediaHistory');container.replaceChildren();
+    const kind=active==='nano_banana'?'image':'audio';
+    const items=aiMediaHistoryCache.filter(x=>x.kind===kind);
+    $('aiMediaEmpty').hidden=items.length>0;
+    for(const entry of items){
+      for(let i=0;i<entry.files.length;i++){
+        const card=document.createElement('article');card.className='history-card';
+        const title=document.createElement('strong');title.textContent=entry.files[i].split(/[\\/]/).pop();
+        const meta=document.createElement('p');
+        meta.textContent=entry.model+' · '+new Date(entry.createdAt).toLocaleString('vi-VN');
+        const prompt=document.createElement('p');prompt.className='veo-job-prompt';
+        prompt.textContent=entry.prompt || '';
+        const actions=document.createElement('div');actions.className='history-actions';
+        for(const [label,action] of [['Xem trước','preview'],['Mở file','open'],['Thư mục','reveal']]){
+          const btn=document.createElement('button');btn.type='button';btn.textContent=label;
+          btn.dataset.action=action;btn.dataset.id=entry.id;btn.dataset.index=i;actions.append(btn);
+        }
+        card.append(title,meta,prompt,actions);container.append(card);
+      }
+    }
+  }catch(e){aiMediaNotice('Không đọc được lịch sử AI: '+e.message,true);}
+}
+$('aiMediaReload').addEventListener('click',refreshAiMediaHistory);
+$('aiMediaHistory').addEventListener('click',async event=>{
+  const btn=event.target.closest('button[data-action]');
+  if(!btn)return;
+  btn.disabled=true;
+  const index=Number(btn.dataset.index);
+  try{
+    const {id,action}=btn.dataset;
+    if(action==='open')await window.minmin.aiMediaOpen(id,index);
+    if(action==='reveal')await window.minmin.aiMediaReveal(id,index);
+    if(action==='preview'){
+      const obj=await window.minmin.aiMediaPreview(id,index);
+      closeAiMediaPreview();
+      $('aiMediaPreviewBox').hidden=false;
+      if(obj.kind==='image'){
+        $('aiMediaPreviewAudio').hidden=true;
+        $('aiMediaPreviewImage').hidden=false;
+        $('aiMediaPreviewImage').src=obj.url;
+      }else{
+        $('aiMediaPreviewImage').hidden=true;
+        $('aiMediaPreviewAudio').hidden=false;
+        $('aiMediaPreviewAudio').src=obj.url;
+        $('aiMediaPreviewAudio').load();
+      }
+      $('aiMediaPreviewBox').scrollIntoView({block:'nearest',behavior:'smooth'});
+    }
+  }catch(e){aiMediaNotice('Không mở được kết quả: '+e.message,true);}
+  finally{btn.disabled=false;}
+});
+$('aiMediaGenerate').addEventListener('click',async()=>{
+  if(aiMediaBusy)return;
+  if(!$('aiMediaConsent').checked)return aiMediaNotice('Cần xác nhận dịch vụ có thể tính phí',true);
+  const project=$('aiMediaProject').value.trim();
+  const image=active==='nano_banana';
+  const spec=image?{
+    project,model:$('aiImageModel').value,ratio:$('aiImageRatio').value,
+    count:Number($('aiImageCount').value),prompt:$('aiImagePrompt').value.trim(),confirmPaid:true
+  }:{
+    project,language:$('aiAudioLanguage').value,voice:$('aiAudioVoice').value,
+    rate:Number($('aiAudioRate').value),encoding:$('aiAudioEncoding').value,
+    text:$('aiAudioText').value.trim(),confirmPaid:true
+  };
+  const description=image?spec.count+' ảnh với '+spec.model:'giọng '+spec.voice+' ('+spec.encoding+')';
+  if(!confirm('Gửi yêu cầu tạo '+description+' đến Google Cloud? DỊCH VỤ CÓ THỂ TÍNH PHÍ.'))return;
+  aiMediaBusy=true;$('aiMediaGenerate').disabled=true;
+  try{
+    aiMediaNotice('Chọn thư mục để lưu kết quả. Sau đó MinMin mới gửi yêu cầu tới Google...');
+    const result=image?await window.minmin.aiMediaGenerateImage(spec):await window.minmin.aiMediaSynthesize(spec);
+    if(result.cancelled)return aiMediaNotice('Đã hủy, không gửi yêu cầu AI.');
+    aiMediaNotice('Đã tạo và lưu '+result.count+' file vào '+result.files[0]);
+    $('aiMediaConsent').checked=false;
+    await refreshAiMediaHistory();
+  }catch(e){aiMediaNotice('Không hoàn thành: '+e.message,true);}
+  finally{aiMediaBusy=false;$('aiMediaGenerate').disabled=false;}
+});
+refreshAiMediaHistory();
