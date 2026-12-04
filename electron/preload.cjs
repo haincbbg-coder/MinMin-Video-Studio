@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('minmin', Object.freeze({
+  appVersion: () => ipcRenderer.invoke('app:version'),
   aiMediaHistory: () => ipcRenderer.invoke('aiMedia:history'),
   aiMediaVoices: (project,language) => ipcRenderer.invoke('aiMedia:voices',project,language),
   aiMediaGenerateImage: spec => ipcRenderer.invoke('aiMedia:generateImage',spec),
