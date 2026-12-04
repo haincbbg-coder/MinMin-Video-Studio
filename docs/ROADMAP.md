@@ -21,7 +21,11 @@
 - [x] Kiểm tra đường dẫn, giới hạn số video và phản hồi lỗi ở giao diện.
 - [ ] Kiểm thử với video thật, codec khác nhau, tiếng Việt trong path và Windows.
 - [x] Tự nhận diện thông số video và chuẩn hóa trước khi ghép (đã smoke test Linux với 2 đầu vào khác thông số).
-- [ ] Thử lại trên Windows; lựa chọn chất lượng/khung hình và báo tiến độ.
+- [x] Bản 2.1: chọn chất lượng 720p/1080p/4K, khung ngang/dọc/vuông, đổi thứ tự nguồn bằng nút lên/xuống, bỏ video, trạng thái theo giai đoạn, nút hủy FFmpeg.
+- [ ] Kiểm thử bản 2.1 trên Windows (chưa xác nhận).
+- [ ] Thanh tiến độ % dựa trên out_time và tổng thời lượng; xem trước thumbnail, kéo-thả, xử lý nhiều job.
+- [ ] Kiểm thử hủy tác vụ và dọn file tạm trên Windows.
+- [ ] Xử lý đường dẫn cực dài, nguồn VFR, lỗi audio phức tạp, hiệu suất 4K.
 - [ ] Hủy tác vụ, lịch sử công việc, kiểm thử tự động và CI.
 - [ ] Khắc phục các cảnh báo npm audit theo phạm vi ảnh hưởng.
 
