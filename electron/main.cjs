@@ -78,6 +78,12 @@ app.whenReady().then(() => {
       return net.fetch(pathToFileURL(file).toString(), { headers: range ? { range } : {} });
     } catch { return new Response('Not found', { status: 404 }); }
   });
+  ipcMain.handle('ai:pickImage', async event => {
+    const result=await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender),{
+      properties:['openFile'],filters:[{name:'JPEG / PNG',extensions:['jpg','jpeg','png']}]
+    });
+    return result.canceled?null:(result.filePaths[0]||null);
+  });
   ipcMain.handle('ai:jobs', () => veo.readJobs(app.getPath('userData')));
   ipcMain.handle('ai:submit', (_event, spec) => veo.submit(app.getPath('userData'), spec));
   ipcMain.handle('ai:refresh', (_event, id) => veo.refresh(app.getPath('userData'), id));
