@@ -137,3 +137,16 @@ Trong tab **Frames to Video**, dùng cùng cấu hình Google Cloud của Text t
 Trong tab **Ingredients to Video**, MinMin cho phép chọn 1–3 ảnh PNG/JPEG làm `referenceImages` loại `asset` cho Veo 3.1 GA qua API Vertex AI. Mỗi ảnh giới hạn 10 MB, kiểm tra chữ ký file. Bản đầu giữ thời lượng **8 giây** và **1 kết quả** cho chế độ nhiều ảnh để tránh gửi cấu hình chưa kiểm chứng. Prompt mô tả phong cách/motion mong muốn. Tác vụ cần xác nhận có tính phí trước khi gửi.
 
 Để tránh nhầm: Text to Video, Frames to Video và Ingredients to Video **đã có luồng gửi API thật trong mã**, nhưng **chưa xác nhận tài khoản/Google Cloud project có quyền truy cập hay trả video thành công**. Những tính năng còn lại (AI Image Studio, Text to Audio) chưa kết nối provider.
+
+## Sprint 3D — AI Image Studio và Text to Audio
+
+Hai module mới dùng API Google Cloud chính thức:
+
+- **AI Image Studio:** Vertex AI Imagen 4 GA (`imagen-4.0-fast-generate-001`, `imagen-4.0-generate-001`, `imagen-4.0-ultra-generate-001`). Có prompt, tỷ lệ 1:1 / 3:4 / 4:3 / 9:16 / 16:9 và số ảnh 1–4. API `predict` trả dữ liệu JPEG/PNG để ghi trực tiếp vào thư mục người dùng chọn.
+- **Text to Audio:** Cloud Text-to-Speech v1, chọn ngôn ngữ, **Tải giọng đọc** trực tiếp từ Google trước khi tạo, nhập văn bản, chọn tốc độ, xuất MP3 hoặc WAV.
+
+Cần cài Google Cloud CLI, đăng nhập `gcloud auth login`, cấp quyền và **bật riêng Text-to-Speech API** khi sử dụng giọng đọc. Việc sử dụng Vertex AI Imagen 4 yêu cầu project đủ quyền Vertex AI và billing. Hai module **không tự gọi API tạo media lúc mở ứng dụng**. Muốn tạo kết quả phải chọn dịch vụ, nhập nội dung, xác nhận chi phí hai lần rồi chọn thư mục xuất. Tệp kết quả không ghi đè tệp đã có.
+
+Kết quả ảnh/âm thanh lưu ở thư mục người dùng chọn và có thẻ trong **Thư viện kết quả AI** (lịch sử được lưu tại `ai-media-history.json` ở Electron userData), có nút mở, mở thư mục và xem trước trong ứng dụng.
+
+**Trạng thái:** Đã viết API adapter và bài kiểm thử offline, nhưng chưa kiểm thử bằng quyền truy cập Google Cloud thực tế hoặc xác minh chính xác chi phí. Nếu Google không cho phép model/API theo project, ứng dụng sẽ hiển thị lỗi thực tế. Không gửi mã truy cập hoặc mật khẩu qua chat. Có thể phát sinh phí khi yêu cầu đã được Google chấp nhận dù file tải xuống không thành công.
