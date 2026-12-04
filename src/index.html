@@ -27,7 +27,7 @@
     <main class="main">
       <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 3 · VEO</span></header>
       <section id="veoView" class="panel" hidden>
-        <h2>Veo 3.1 · Tạo video từ văn bản</h2>
+        <h2 id="veoHeading">Veo 3.1 · Tạo video từ văn bản</h2>
         <p class="notice">Kết nối Google Cloud Vertex AI chính thức. Cần project đã bật Vertex AI, quyền truy cập Veo, Cloud Storage và gcloud CLI đã đăng nhập. Không dùng API/cookie của HELIAI.</p>
         <div class="grid">
           <label>Google Cloud Project ID<input id="veoProject" autocomplete="off" placeholder="my-google-project-123"></label>
@@ -39,6 +39,10 @@
           <label>Tỷ lệ khung hình<select id="veoRatio"><option>16:9</option><option>9:16</option></select></label>
           <label>Thời lượng<select id="veoDuration"><option value="8">8 giây</option><option value="6">6 giây</option><option value="4">4 giây</option></select></label>
           <label>Số video<select id="veoCount"><option value="1">1 video</option><option value="2">2 video</option><option value="3">3 video</option><option value="4">4 video</option></select></label>
+        </div>
+        <div id="veoImageArea" class="media-actions" hidden>
+          <button id="veoPickImage" type="button">Chọn ảnh JPEG / PNG</button>
+          <span id="veoImageName">Chưa chọn ảnh đầu vào</span>
         </div>
         <label class="veo-prompt-label">Prompt video<textarea id="veoPrompt" rows="6" maxlength="12000" placeholder="Mô tả cảnh quay, máy quay, chuyển động, ánh sáng, âm thanh..."></textarea></label>
         <label class="veo-consent"><input type="checkbox" id="veoConsent"> Tôi xác nhận muốn gửi yêu cầu tạo video thật. Google Cloud có thể tính phí theo model, số lượng và thời lượng đã chọn.</label>
