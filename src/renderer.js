@@ -23,7 +23,7 @@ function render() {
   if (isMedia) {
     $('mediaHeading').textContent = labels[active];
     $('cutFields').hidden = active !== 'cut';
-    $('mediaHelp').textContent = active === 'merge' ? 'Chọn 2–30 video tương thích để ghép nhanh không mã hóa lại.' : 'Chọn một video và thời gian bắt đầu, thời lượng cần cắt.';
+    $('mediaHelp').textContent = active === 'merge' ? 'Chọn 2–30 video bất kỳ trong các định dạng hỗ trợ. MinMin tự chuẩn hóa codec, FPS, kích thước và âm thanh trước khi ghép.' : 'Chọn một video và thời gian bắt đầu, thời lượng cần cắt.';
   }
   const filter = $('search').value.toLowerCase().trim();
   const visible = workflows.filter(w => w.kind === active && w.name.toLowerCase().includes(filter));
