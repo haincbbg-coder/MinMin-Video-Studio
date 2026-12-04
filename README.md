@@ -150,3 +150,31 @@ Cần cài Google Cloud CLI, đăng nhập `gcloud auth login`, cấp quyền v�
 Kết quả ảnh/âm thanh lưu ở thư mục người dùng chọn và có thẻ trong **Thư viện kết quả AI** (lịch sử được lưu tại `ai-media-history.json` ở Electron userData), có nút mở, mở thư mục và xem trước trong ứng dụng.
 
 **Trạng thái:** Đã viết API adapter và bài kiểm thử offline, nhưng chưa kiểm thử bằng quyền truy cập Google Cloud thực tế hoặc xác minh chính xác chi phí. Nếu Google không cho phép model/API theo project, ứng dụng sẽ hiển thị lỗi thực tế. Không gửi mã truy cập hoặc mật khẩu qua chat. Có thể phát sinh phí khi yêu cầu đã được Google chấp nhận dù file tải xuống không thành công.
+
+## Sprint 4A — bản Windows và kiểm tra môi trường (v0.2.0)
+
+Ứng dụng nay hiển thị **phiên bản tự lấy từ package.json** và **By Trung Kiên Hà** ở góc trái dưới. Menu **Kiểm tra hệ thống** kiểm tra FFmpeg, FFprobe, Google Cloud CLI, trạng thái đăng nhập bằng gcloud (không hiện access token lên UI, không lưu token vào dự án). Trạng thái xanh không đồng nghĩa đã có billing, quyền Veo/Imagen hay API đã bật.
+
+Đóng phần mềm và cập nhật:
+
+```powershell
+cd "$env:USERPROFILE\\Downloads\\MinMin-Video-Studio"
+git pull
+npm install
+npm run check
+npm start
+```
+
+**Đóng gói Windows EXE tại máy:**
+
+```powershell
+npm run dist:win
+```
+
+Thư mục `release/` dự kiến có bản cài đặt NSIS và bản Portable x64. Đây là **bản thử nghiệm chưa ký số**; Windows SmartScreen có thể cảnh báo. Chỉ chạy EXE tự build từ mã nguồn của bố hoặc tải từ artifact CI do chính repository tạo, không tắt antivirus hay vô hiệu hóa kiểm tra bảo mật.
+
+**Build trên GitHub:** Actions → **Build Windows EXE - MinMin Video Studio** → **Run workflow**. Sau khi job thành công, tải artifact `MinMin-Video-Studio-Windows-unsigned`. Workflow chỉ chạy khi kích hoạt thủ công để tránh chi phí Actions không cần thiết. **Chưa xác nhận job đóng gói Windows đã chạy thành công**.
+
+FFmpeg/FFprobe và gcloud CLI **không đóng kèm EXE**; cần cài riêng và có trong PATH. Sau khi cài, mở lại ứng dụng để nhận biến môi trường. Không có tài khoản hay API token nào được gói vào phần mềm.
+
+Bản 0.2.0 tiếp tục dùng cùng appId/package và cơ chế lưu Electron userData; vẫn cần sao lưu dữ liệu quan trọng trước khi chuyển từ chạy nguồn sang bản cài đặt.
