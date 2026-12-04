@@ -20,7 +20,7 @@
         <button class="nav-item" data-kind="text_to_audio">♫ <span>Text to Audio<small>Giọng nói AI</small></span></button>
       </nav>
       <p class="section-label">CÔNG CỤ VIDEO</p>
-      <nav aria-label="Công cụ video"><button class="nav-item" data-kind="merge">⊞ <span>Ghép Video<small>Ghép nhanh tệp tương thích</small></span></button><button class="nav-item" data-kind="cut">✂ <span>Cắt Video<small>Cắt đoạn MP4 bằng FFmpeg</small></span></button></nav><div class="coming">Tải video <small>Chưa triển khai</small></div>
+      <nav aria-label="Công cụ video"><button class="nav-item" data-kind="merge">⊞ <span>Ghép Video<small>Tự chuẩn hóa trước khi ghép</small></span></button><button class="nav-item" data-kind="cut">✂ <span>Cắt Video<small>Cắt đoạn MP4 bằng FFmpeg</small></span></button></nav><div class="coming">Tải video <small>Chưa triển khai</small></div>
       <p class="section-label">HỆ THỐNG</p>
       <div class="coming">Cài đặt · Nhật ký <small>Chưa triển khai</small></div>
     </aside>
@@ -33,11 +33,11 @@
       </div>
       <section id="mediaView" class="panel" hidden>
         <h2 id="mediaHeading">Ghép Video</h2>
-        <p id="mediaHelp">Chọn từ 2 đến 30 video có cùng codec, độ phân giải, tốc độ khung hình và cấu trúc luồng để ghép không mã hóa lại.</p>
+        <p id="mediaHelp">Chọn 2–30 video khác định dạng, độ phân giải, FPS hoặc codec. MinMin sẽ tự chuyển đổi và ghép.</p>
         <div class="media-actions"><button id="mediaPick" class="primary">Chọn video đầu vào</button><span id="mediaInputs">Chưa chọn video</span></div>
         <div class="grid" id="cutFields" hidden><label>Điểm bắt đầu (giây)<input id="mediaStart" type="number" min="0" step="0.1" value="0"></label><label>Thời lượng (giây)<input id="mediaDuration" type="number" min="0.1" step="0.1" value="8"></label></div>
         <div class="media-actions"><button id="mediaOutput">Chọn tệp MP4 đầu ra</button><span id="mediaOutputName">Chưa chọn tệp đầu ra</span></div>
-        <button id="mediaRun" class="primary">Bắt đầu xử lý</button><p class="notice">Cần cài FFmpeg và thêm vào PATH. Ghép video bản đầu chỉ hỗ trợ copy stream tương thích; không tự chuyển codec.</p>
+        <button id="mediaRun" class="primary">Bắt đầu xử lý</button><p class="notice">Cần FFmpeg và FFprobe trong PATH. Ghép video tự chuẩn hóa sang H.264/AAC, 30 FPS; giữ tỷ lệ ảnh bằng viền đệm khi cần. Xử lý có thể lâu hơn ghép nhanh.</p>
       </section>
       <p role="status" id="message" class="message" aria-live="polite"></p>
     </main>
