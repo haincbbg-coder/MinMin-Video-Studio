@@ -45,8 +45,7 @@
             "x64"
           ]
         }
-      ],
-      "artifactName": "MinMin-Video-Studio-${version}-${arch}-${ext}"
+      ]
     },
     "nsis": {
       "oneClick": false,
