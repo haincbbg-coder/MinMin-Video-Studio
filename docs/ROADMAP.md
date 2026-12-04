@@ -75,3 +75,11 @@
 - [x] Text to Audio (Google Cloud TTS voices.list, text:synthesize → MP3/WAV + lịch sử).
 - [ ] Kiểm thử cả hai module với tài khoản Google Cloud có billing/quyền sử dụng API; không có chi phí được tạo tự động.
 - [ ] Kiểm thử UI Electron end-to-end, xử lý lỗi lưu một phần, giới hạn chi phí, báo giá trước khi gửi.
+
+## Sprint 4B — Workflow presets v0.2.1
+- [x] Hiển thị Workflow đã lưu trong các tab AI Image Studio và Text to Audio, không chỉ trong Text/Frames/Ingredients.
+- [x] Nút Áp dụng nạp các tùy chọn hợp lệ vào Veo/Imagen và giọng đọc khi đã tải danh sách.
+- [x] Không thực thi API và luôn bỏ chọn xác nhận chi phí khi áp dụng preset.
+- [x] Cảnh báo model, thời lượng hoặc số lượng cũ không phù hợp model hiện tại.
+- [ ] Kiểm thử tương tác trên Windows; bổ sung lưu prompt/ảnh nguồn theo cơ chế bảo vệ riêng.
+- [ ] Workflow riêng cho xử lý hàng loạt, điều phối tác vụ và giới hạn ngân sách trước API.
