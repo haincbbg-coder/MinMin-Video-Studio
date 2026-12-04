@@ -8,6 +8,10 @@ contextBridge.exposeInMainWorld('minmin', Object.freeze({
   mediaPickOutput: () => ipcRenderer.invoke('media:pickOutput'),
   mediaRun: (spec) => ipcRenderer.invoke('media:run', spec),
   mediaCancel: () => ipcRenderer.invoke('media:cancel'),
+  mediaInspect: files => ipcRenderer.invoke('media:inspect', files),
+  mediaHistory: () => ipcRenderer.invoke('media:history'),
+  mediaOpenHistory: id => ipcRenderer.invoke('media:openHistory', id),
+  mediaRevealHistory: id => ipcRenderer.invoke('media:revealHistory', id),
   onMediaProgress: callback => {
     if (typeof callback !== 'function') throw new Error('Expected callback');
     const handler = (event, payload) => callback(payload);
