@@ -36,3 +36,14 @@
 .history-controls{display:flex;gap:12px;margin:10px 0 14px}
 .history-controls input,.history-controls select{background:#203c77;border:1px solid #48659b;color:white;border-radius:8px;padding:11px}
 .history-controls input{width:min(380px,65%)}
+
+#veoView .grid{max-width:900px;margin-bottom:20px}
+#veoView h2{font-size:24px}
+.veo-prompt-label{display:block;margin:18px 0;font-weight:600;font-size:13px}
+.veo-prompt-label textarea{display:block;width:100%;margin-top:10px;resize:vertical;background:#203c77;border:1px solid #5274ad;border-radius:12px;padding:14px;color:#fff;font:inherit;line-height:1.6}
+.veo-consent{display:flex;align-items:flex-start;gap:10px;padding:15px;background:#2b335c;border:1px solid #ae8d61;border-radius:10px;font-size:13px;line-height:1.6}
+.veo-consent input{margin-top:5px;flex-shrink:0}
+.veo-jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:15px;margin-top:14px}
+.veo-job{background:#1b356d;border:1px solid #41629c;border-radius:13px;padding:16px;min-width:0}
+.veo-job strong{font-size:14px}.veo-job p{color:#bfd1ed;font-size:12px;overflow-wrap:anywhere}
+.veo-job-prompt{max-height:75px;overflow-y:auto;line-height:1.5}
