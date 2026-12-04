@@ -1,6 +1,13 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('minmin', Object.freeze({
+  aiMediaHistory: () => ipcRenderer.invoke('aiMedia:history'),
+  aiMediaVoices: (project,language) => ipcRenderer.invoke('aiMedia:voices',project,language),
+  aiMediaGenerateImage: spec => ipcRenderer.invoke('aiMedia:generateImage',spec),
+  aiMediaSynthesize: spec => ipcRenderer.invoke('aiMedia:synthesize',spec),
+  aiMediaOpen: (id,index) => ipcRenderer.invoke('aiMedia:open',id,index),
+  aiMediaReveal: (id,index) => ipcRenderer.invoke('aiMedia:reveal',id,index),
+  aiMediaPreview: (id,index) => ipcRenderer.invoke('aiMedia:preview',id,index),
   aiPickReferences: () => ipcRenderer.invoke('ai:pickReferences'),
   aiPickImage: () => ipcRenderer.invoke('ai:pickImage'),
   aiJobs: () => ipcRenderer.invoke('ai:jobs'),
