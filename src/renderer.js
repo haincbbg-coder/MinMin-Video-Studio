@@ -86,7 +86,9 @@ async function persist(next) {
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
   if (mediaBusy) return notify('Hãy hoàn tất hoặc hủy tác vụ đang xử lý trước khi chuyển trang', true);
   closePreview();
-  active = btn.dataset.kind; $('search').value = ''; mediaInputs = []; mediaOutput = null; syncMedia(); render();
+  active = btn.dataset.kind; $('search').value = ''; mediaInputs = []; mediaOutput = null;
+  syncMedia(); render();
+  if(active==='nano_banana'||active==='text_to_audio')refreshAiMediaHistory();
 }));
 $('search').addEventListener('input', render);
 $('new').addEventListener('click', () => openEditor());
