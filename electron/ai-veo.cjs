@@ -211,4 +211,4 @@ async function download(userData,id,directory) {
   }
   return {ok:true,count:completed,directory};
 }
-module.exports={validateSubmission,readJobs,submit,refresh,download};
+module.exports={validateSubmission,readJobs,submit,refresh,download,authToken};
