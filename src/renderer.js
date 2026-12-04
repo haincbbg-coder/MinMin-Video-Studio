@@ -61,6 +61,7 @@ async function persist(next) {
   render();
 }
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
+  if (mediaBusy) return notify('Hãy hoàn tất hoặc hủy tác vụ đang xử lý trước khi chuyển trang', true);
   active = btn.dataset.kind; $('search').value = ''; mediaInputs = []; mediaOutput = null; syncMedia(); render();
 }));
 $('search').addEventListener('input', render);
