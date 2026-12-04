@@ -56,8 +56,9 @@ npm start
 Trong sidebar, chọn **Ghép Video** hoặc **Cắt Video**. Chọn video đầu vào, chọn vị trí MP4 đầu ra, sau đó bấm **Bắt đầu xử lý**.
 
 **Giới hạn hiện tại:**
-- Ghép Video dùng stream copy để nhanh và không giảm chất lượng; các tệp phải tương thích codec, độ phân giải, fps và track. Nếu nguồn khác nhau, kết quả có thể lỗi hoặc không phát đúng. Luôn thử trên bản sao.
+- Ghép Video tự chuyển tất cả nguồn về H.264/AAC 30 fps và một kích thước chung (1080p ngang/dọc/vuông dựa trên video đầu tiên), sau đó ghép. Video khác tỷ lệ được đặt trong khung có viền đệm để không méo. Xử lý lại codec sẽ tốn thời gian và có thể giảm chất lượng chút ít.
+- Hỗ trợ MP4, MOV, MKV, WebM, AVI, M4V và TS ở đầu vào, miễn là FFmpeg đọc được và có luồng video hợp lệ. Đầu ra MP4.
 - Cắt Video mã hóa H.264/AAC bằng libx264 (FFmpeg phải có bộ mã hóa này).
-- Chưa có thanh tiến trình, hủy tác vụ, lịch sử, xử lý video hàng loạt hoặc tải video từ website.
-- Chưa kiểm thử trực tiếp trên máy người dùng. Các tính năng AI vẫn chưa kết nối.
+- Chưa có thanh tiến trình, hủy tác vụ, lịch sử hoặc tải video từ website. Video có mã hóa DRM/hỏng file hoặc codec không được FFmpeg hỗ trợ vẫn có thể không xử lý được.
+- Người dùng đã xác nhận ghép nhanh đời trước chạy trên Windows. Cơ chế tự chuẩn hóa mới đã kiểm thử ở môi trường Linux với video khác codec/FPS/kích thước và nguồn không âm thanh; chưa xác nhận trên máy Windows của người dùng. Các tính năng AI vẫn chưa kết nối.
 - Không chạy `npm audit fix --force` trước khi đánh giá tác động thay đổi phiên bản Electron.
