@@ -66,3 +66,8 @@
 .sidebar-version span{color:#7cdbfa;font-weight:750}
 .sidebar-build{color:#8aa9d7;font-size:11px}
 .sidebar-credit{color:#eef6ff;font-size:12px;font-weight:700;letter-spacing:.015em}
+
+.diagnostic-results{display:grid;gap:12px;max-width:840px;margin:18px 0}
+.diagnostic-row{display:flex;justify-content:space-between;gap:24px;padding:16px 19px;border:1px solid #4d6795;border-radius:11px;background:#1e396a}
+.diagnostic-row strong{min-width:175px}.diagnostic-row span{text-align:right;color:#b8c9e5}
+.diagnostic-row.ready{border-left:4px solid #37d4a3}.diagnostic-row.not-ready{border-left:4px solid #f0a65e}
