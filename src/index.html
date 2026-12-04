@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src minminvideo:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>MinMin Video Studio</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -25,7 +25,7 @@
       <div class="coming">Cài đặt · Nhật ký <small>Chưa triển khai</small></div>
     </aside>
     <main class="main">
-      <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 2.2 · LOCAL</span></header>
+      <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 2.3 · LOCAL</span></header>
       <div id="workflowView">
       <section class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Tìm workflow..." aria-label="Tìm workflow"></label><button class="primary" id="new">＋ Tạo workflow</button></section>
       <section class="panel"><table><thead><tr><th>TÊN WORKFLOW</th><th>MÔ HÌNH</th><th>ĐỊNH DẠNG</th><th>NGÀY TẠO</th><th>THAO TÁC</th></tr></thead><tbody id="rows"></tbody></table><p id="empty" class="empty">Chưa có workflow nào. Chọn “Tạo workflow” để bắt đầu.</p></section>
@@ -35,6 +35,12 @@
         <h2 id="mediaHeading">Ghép Video</h2>
         <p id="mediaHelp">Chọn 2–30 video khác định dạng, độ phân giải, FPS hoặc codec. MinMin sẽ tự chuyển đổi và ghép.</p>
         <div class="media-actions"><button id="mediaPick" class="primary">Chọn video đầu vào</button><span id="mediaInputs">Chưa chọn video</span></div>
+        <div id="dropZone" class="dropzone" tabindex="0" role="region" aria-label="Kéo thả video từ Windows Explorer">Kéo thả video từ Windows Explorer vào đây</div>
+        <div id="previewArea" class="preview-area" hidden>
+          <div class="history-head"><strong id="previewName">Xem trước</strong><button id="previewClose" type="button">Đóng xem trước</button></div>
+          <video id="previewPlayer" controls preload="metadata" playsinline></video>
+          <p id="previewNotice" class="notice">Nếu codec không được Chromium hỗ trợ, hãy dùng nút “Mở video” từ lịch sử.</p>
+        </div>
         <ol id="mediaList" class="media-list" aria-label="Thứ tự video"></ol>
         <div class="grid" id="mergeOptions">
           <label>Chất lượng xuất<select id="mediaQuality"><option value="720p">720p</option><option value="1080p" selected>1080p</option><option value="4K">4K</option></select></label>
@@ -44,8 +50,11 @@
         <div class="media-actions"><button id="mediaOutput">Chọn tệp MP4 đầu ra</button><span id="mediaOutputName">Chưa chọn tệp đầu ra</span></div>
         <div class="media-actions"><button id="mediaRun" class="primary">Bắt đầu xử lý</button><button id="mediaCancel" type="button" disabled>Hủy xử lý</button></div>
         <div id="mediaProgress" class="media-progress" role="status" aria-live="polite">Chưa có tác vụ</div>
+        <progress id="mediaProgressBar" max="100" value="0" aria-label="Tiến độ xử lý">0%</progress>
+        <span id="mediaProgressPercent">0%</span>
         <section class="output-history" aria-labelledby="historyHeading">
           <div class="history-head"><h3 id="historyHeading">Video đã xuất</h3><button id="historyRefresh" type="button">Làm mới</button></div>
+          <div class="history-controls"><input id="historySearch" type="search" placeholder="Tìm theo tên video..." aria-label="Tìm trong lịch sử"><select id="historyFilter" aria-label="Lọc lịch sử"><option value="all">Tất cả</option><option value="merge">Ghép video</option><option value="cut">Cắt video</option></select></div>
           <p id="historyEmpty" class="history-empty">Chưa có video đã xuất từ phiên bản mới.</p>
           <div id="historyList" class="history-grid"></div>
         </section><p class="notice">Cần FFmpeg và FFprobe trong PATH. Ghép video tự chuẩn hóa sang H.264/AAC, 30 FPS; giữ tỷ lệ ảnh bằng viền đệm khi cần. Xử lý có thể lâu hơn ghép nhanh.</p>
