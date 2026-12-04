@@ -71,4 +71,7 @@
 - [ ] Polling tự động, tải nhiều file an toàn khi mất mạng, quản lý batch.
 - [x] Frames to Video (ảnh PNG/JPEG đầu tiên gửi Vertex AI, cần kiểm thử Google Cloud thật).
 - [x] Ingredients to Video: 1–3 ảnh JPEG/PNG tham chiếu theo Vertex AI REST (chưa thử model/quota thật).
-- [ ] AI Image Studio, Text to Audio.
+- [x] AI Image Studio (Imagen 4 GA predict → JPEG/PNG cục bộ + lịch sử).
+- [x] Text to Audio (Google Cloud TTS voices.list, text:synthesize → MP3/WAV + lịch sử).
+- [ ] Kiểm thử cả hai module với tài khoản Google Cloud có billing/quyền sử dụng API; không có chi phí được tạo tự động.
+- [ ] Kiểm thử UI Electron end-to-end, xử lý lỗi lưu một phần, giới hạn chi phí, báo giá trước khi gửi.
