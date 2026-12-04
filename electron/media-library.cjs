@@ -38,6 +38,34 @@ async function thumbnail(file) {
     });
   });
 }
+async function details(file) {
+  return new Promise(resolve => {
+    let child;
+    try { child = spawn('ffprobe', ['-v', 'error', '-select_streams', 'v:0',
+      '-show_entries', 'stream=width,height,r_frame_rate:format=duration', '-of', 'json', file],
+      { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }); }
+    catch { return resolve({}); }
+    let output = '';
+    const timer = setTimeout(() => child.kill(), 12000);
+    child.stdout.on('data', chunk => { output += chunk.toString(); if (output.length > 120000) child.kill(); });
+    child.on('error', () => { clearTimeout(timer); resolve({}); });
+    child.on('close', code => {
+      clearTimeout(timer);
+      if (code !== 0) return resolve({});
+      try {
+        const obj = JSON.parse(output);
+        const v = obj.streams?.[0] || {};
+        const parts = String(v.r_frame_rate || '').split('/').map(Number);
+        const fps = parts[1] ? parts[0] / parts[1] : (parts[0] || 0);
+        resolve({
+          width: Number(v.width) || 0, height: Number(v.height) || 0,
+          fps: Number.isFinite(fps) ? Math.round(fps * 100) / 100 : 0,
+          duration: Math.max(0, Number(obj.format?.duration) || 0)
+        });
+      } catch { resolve({}); }
+    });
+  });
+}
 async function inspectMany(files) {
   if (!Array.isArray(files) || files.length > 30) throw new Error('Danh sách video không hợp lệ');
   const result = [];
@@ -45,7 +73,7 @@ async function inspectMany(files) {
     try {
       validFile(file);
       await fs.access(file);
-      result.push({ file, thumbnail: await thumbnail(file) });
+      result.push({ file, thumbnail: await thumbnail(file), ...(await details(file)) });
     } catch {
       result.push({ file: typeof file === 'string' ? file : '', thumbnail: null });
     }
@@ -88,4 +116,4 @@ async function addHistory(userData, data) {
   await fs.rename(tmp, target);
   return entry;
 }
-module.exports = { inspectMany, readHistory, addHistory, validFile };
+module.exports = { inspectMany, readHistory, addHistory, validFile, details };
