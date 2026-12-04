@@ -95,7 +95,9 @@ function validateSubmission(spec) {
   if(![4,6,8].includes(duration))throw new Error('Thời lượng chỉ được 4, 6 hoặc 8 giây');
   const count=Number(spec.count);
   if(!Number.isInteger(count)||count<1||count>4)throw new Error('Số lượng kết quả phải từ 1 đến 4');
-  return {project,bucket,model,prompt,ratio,duration,count};
+  const kind=spec.kind==='image_to_video'?'image_to_video':'text_to_video';
+  const imagePath=kind==='image_to_video'?nonEmpty(spec.imagePath,'Ảnh đầu vào',2048):null;
+  return {project,bucket,model,prompt,ratio,duration,count,kind,imagePath};
 }
 async function submit(userData, spec) {
   if(submitting)throw new Error('Đang gửi yêu cầu khác');
@@ -105,8 +107,21 @@ async function submit(userData, spec) {
     const jobId=crypto.randomUUID();
     // Distinct output prefix prevents collision across jobs.
     const outputPrefix=cfg.bucket+'/minmin-'+jobId+'/';
+    const instance={prompt:cfg.prompt};
+    if(cfg.kind==='image_to_video') {
+      if(!path.isAbsolute(cfg.imagePath)||![/\.png$/i,/\.jpe?g$/i].some(re=>re.test(cfg.imagePath))) {
+        throw new Error('Ảnh tham chiếu phải là JPEG hoặc PNG trên máy');
+      }
+      const stat=await fs.stat(cfg.imagePath);
+      if(!stat.isFile()||stat.size<100||stat.size>10*1024*1024)throw new Error('Ảnh phải nhỏ hơn 10 MB');
+      const data=await fs.readFile(cfg.imagePath);
+      const png=data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+      const jpeg=data[0]===0xff && data[1]===0xd8 && data[2]===0xff;
+      if(!png&&!jpeg)throw new Error('Nội dung ảnh không đúng định dạng JPEG/PNG');
+      instance.image={bytesBase64Encoded:data.toString('base64'),mimeType:png?'image/png':'image/jpeg'};
+    }
     const data=await googlePost(endpoint(cfg.project,cfg.model,'predictLongRunning'),{
-      instances:[{prompt:cfg.prompt}],
+      instances:[instance],
       parameters:{storageUri:outputPrefix,sampleCount:cfg.count,durationSeconds:cfg.duration,aspectRatio:cfg.ratio}
     });
     if(typeof data.name!=='string'||!data.name.startsWith('projects/'+cfg.project+'/locations/'+LOCATION+'/')) {
@@ -114,6 +129,7 @@ async function submit(userData, spec) {
     }
     const job={id:jobId,provider:'vertex-veo',status:'submitted',project:cfg.project,model:cfg.model,
       prompt:cfg.prompt,ratio:cfg.ratio,duration:cfg.duration,count:cfg.count,
+      kind:cfg.kind,imageName:cfg.imagePath?path.basename(cfg.imagePath):null,
       operation:data.name,outputPrefix,outputs:[],createdAt:new Date().toISOString(),checkedAt:null,error:null};
     const items=await readJobs(userData);
     await saveJobs(userData,[job,...items]);
