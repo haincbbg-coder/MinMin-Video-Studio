@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('minmin', Object.freeze({
   load: () => ipcRenderer.invoke('workflows:load'),
@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('minmin', Object.freeze({
   mediaRun: (spec) => ipcRenderer.invoke('media:run', spec),
   mediaCancel: () => ipcRenderer.invoke('media:cancel'),
   mediaInspect: files => ipcRenderer.invoke('media:inspect', files),
+  mediaDropPath: file => webUtils.getPathForFile(file),
+  mediaPreviewHistory: id => ipcRenderer.invoke('media:previewHistory', id),
   mediaHistory: () => ipcRenderer.invoke('media:history'),
   mediaOpenHistory: id => ipcRenderer.invoke('media:openHistory', id),
   mediaRevealHistory: id => ipcRenderer.invoke('media:revealHistory', id),
