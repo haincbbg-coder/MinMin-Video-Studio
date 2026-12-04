@@ -7,6 +7,22 @@ const os = require('node:os');
 
 const VIDEO_EXT = new Set(['.mp4', '.mov', '.mkv', '.webm', '.avi', '.m4v', '.ts']);
 let busy = false;
+let cancelled = false;
+let activeProcess = null;
+function abortMedia() {
+  if (!busy) return false;
+  cancelled = true;
+  if (activeProcess) {
+    const pid = activeProcess.pid;
+    if (process.platform === 'win32' && pid) {
+      spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+    } else activeProcess.kill('SIGKILL');
+  }
+  return true;
+}
+function ensureNotCancelled() {
+  if (cancelled) throw new Error('Tác vụ đã được hủy');
+}
 
 function videoPath(p) {
   if (typeof p !== 'string' || !path.isAbsolute(p) || p.length > 2048 || !VIDEO_EXT.has(path.extname(p).toLowerCase())) {
@@ -21,14 +37,18 @@ function numeric(value, min, max, label) {
 }
 function command(program, args, timeoutMs = 2 * 60 * 60 * 1000) {
   return new Promise((resolve, reject) => {
+    ensureNotCancelled();
     const child = spawn(program, args, { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    activeProcess = child;
     let stdout = '', stderr = '', settled = false;
     const timer = setTimeout(() => { child.kill(); }, timeoutMs);
     const finalize = (error, value) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      error ? reject(error) : resolve(value);
+      if (activeProcess === child) activeProcess = null;
+      if (cancelled) reject(new Error('Tác vụ đã được hủy'));
+      else error ? reject(error) : resolve(value);
     };
     child.stdout.on('data', chunk => { stdout = (stdout + chunk.toString()).slice(-1_500_000); });
     child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-16000); });
@@ -49,7 +69,7 @@ async function probe(file) {
   const hasAudio = metadata.streams.some(s => s.codec_type === 'audio');
   return { video, hasAudio };
 }
-function outputSize(video) {
+function outputSize(video, quality = '1080p', layout = 'auto') {
   const w = Number(video.width), h = Number(video.height);
   // Display-aspect decision honors rotation metadata from mobile recordings.
   let rotation = Number(video.tags?.rotate || 0);
@@ -59,7 +79,14 @@ function outputSize(video) {
   const displayW = rotated ? h : w;
   const displayH = rotated ? w : h;
   const ratio = displayW / displayH;
-  return ratio > 1.12 ? [1920, 1080] : ratio < 0.89 ? [1080, 1920] : [1080, 1080];
+  const orientation = layout === 'auto' ? (ratio > 1.12 ? 'landscape' : ratio < 0.89 ? 'portrait' : 'square') : layout;
+  const sizes = {
+    '720p': { landscape: [1280, 720], portrait: [720, 1280], square: [720, 720] },
+    '1080p': { landscape: [1920, 1080], portrait: [1080, 1920], square: [1080, 1080] },
+    '4K': { landscape: [3840, 2160], portrait: [2160, 3840], square: [2160, 2160] }
+  };
+  if (!sizes[quality] || !sizes[quality][orientation]) throw new Error('Chất lượng hoặc tỷ lệ không hợp lệ');
+  return sizes[quality][orientation];
 }
 async function normalize(file, output, size, hasAudio) {
   const [w, h] = size;
@@ -74,7 +101,7 @@ async function normalize(file, output, size, hasAudio) {
   );
   await command('ffmpeg', args);
 }
-async function processMedia(spec) {
+async function processMedia(spec, onProgress = () => {}) {
   if (busy) throw new Error('Một tác vụ media khác đang chạy');
   if (!spec || !['merge', 'cut'].includes(spec.mode) || !Array.isArray(spec.inputs)) throw new Error('Thông số tác vụ không hợp lệ');
   const inputs = spec.inputs.map(videoPath);
@@ -87,40 +114,51 @@ async function processMedia(spec) {
   try { await fs.access(output); throw new Error('Tệp đầu ra đã tồn tại, vui lòng chọn tên khác'); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   busy = true;
+  cancelled = false;
   let tempDir;
   try {
+    onProgress({ stage: 'prepare', completed: 0, total: inputs.length, detail: 'Đang chuẩn bị dữ liệu' });
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'minmin-media-'));
     const tempOutput = path.join(tempDir, 'result.mp4');
     if (spec.mode === 'merge') {
       const first = await probe(inputs[0]);
-      const size = outputSize(first.video);
+      const size = outputSize(first.video, spec.quality || '1080p', spec.layout || 'auto');
       const list = [];
       for (let i = 0; i < inputs.length; i++) {
         const info = i === 0 ? first : await probe(inputs[i]);
         const tempFile = path.join(tempDir, String(i).padStart(3, '0') + '.mp4');
+        ensureNotCancelled();
+        onProgress({ stage: 'normalize', completed: i, total: inputs.length, detail: 'Đang chuẩn hóa video ' + (i + 1) + '/' + inputs.length });
         await normalize(inputs[i], tempFile, size, info.hasAudio);
+        onProgress({ stage: 'normalize', completed: i + 1, total: inputs.length, detail: 'Đã chuẩn hóa ' + (i + 1) + '/' + inputs.length });
         // Generated file names contain no quote or escaping edge cases.
         list.push("file '" + path.basename(tempFile) + "'");
       }
       const listPath = path.join(tempDir, 'concat.txt');
       await fs.writeFile(listPath, list.join('\n') + '\n');
+      onProgress({ stage: 'merge', completed: inputs.length, total: inputs.length, detail: 'Đang ghép và hoàn thiện MP4' });
       await command('ffmpeg', ['-hide_banner', '-nostdin', '-y', '-f', 'concat', '-safe', '1', '-i', listPath,
         '-map', '0:v:0', '-map', '0:a:0', '-c', 'copy', '-movflags', '+faststart', tempOutput]);
     } else {
       await probe(inputs[0]);
       const start = numeric(spec.start, 0, 86400, 'Điểm bắt đầu');
       const duration = numeric(spec.duration, 0.001, 86400, 'Thời lượng');
+      onProgress({ stage: 'cut', completed: 0, total: 1, detail: 'Đang cắt và mã hóa lại video' });
       await command('ffmpeg', ['-hide_banner', '-nostdin', '-y', '-ss', String(start), '-i', inputs[0], '-t', String(duration),
         '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
         '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', tempOutput]);
     }
+    ensureNotCancelled();
+    onProgress({ stage: 'finalize', completed: inputs.length, total: inputs.length, detail: 'Đang lưu file kết quả' });
     const stat = await fs.stat(tempOutput);
     if (stat.size < 1024) throw new Error('FFmpeg tạo ra tệp đầu ra không hợp lệ');
     await fs.copyFile(tempOutput, output, fsConstants.COPYFILE_EXCL);
+    onProgress({ stage: 'done', completed: inputs.length, total: inputs.length, detail: 'Hoàn thành' });
     return { ok: true, output };
   } finally {
     busy = false;
+    activeProcess = null;
     if (tempDir) await fs.rm(tempDir, { recursive: true, force: true });
   }
 }
-module.exports = { processMedia };
+module.exports = { processMedia, abortMedia };
