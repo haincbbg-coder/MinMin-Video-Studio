@@ -636,3 +636,11 @@ $('aiMediaGenerate').addEventListener('click',async()=>{
   finally{aiMediaBusy=false;$('aiMediaGenerate').disabled=false;}
 });
 refreshAiMediaHistory();
+
+window.minmin.appVersion()
+  .then(version => {
+    if (typeof version === 'string' && /^\d+\.\d+\.\d+([-.][\w.-]+)?$/.test(version)) {
+      $('appVersion').textContent = 'v' + version;
+    }
+  })
+  .catch(() => { /* Keep the fallback version if IPC is temporarily unavailable. */ });
