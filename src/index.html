@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src minminvideo:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: minminvideo:; media-src minminvideo:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>MinMin Video Studio</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -25,7 +25,7 @@
       <div class="coming">Cài đặt · Nhật ký <small>Chưa triển khai</small></div>
     </aside>
     <main class="main">
-      <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 3 · VEO</span></header>
+      <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 3D · AI</span></header>
       <section id="veoView" class="panel" hidden>
         <h2 id="veoHeading">Veo 3.1 · Tạo video từ văn bản</h2>
         <p class="notice">Kết nối Google Cloud Vertex AI chính thức. Cần project đã bật Vertex AI, quyền truy cập Veo, Cloud Storage và gcloud CLI đã đăng nhập. Không dùng API/cookie của HELIAI.</p>
@@ -55,6 +55,65 @@
         <h3>Tác vụ tạo video AI</h3>
         <div id="veoJobs" class="veo-jobs"></div>
         <p id="veoEmpty" class="notice">Chưa có tác vụ. Chỉ khi bấm Tạo video và xác nhận, ứng dụng mới gọi API.</p>
+      </section>
+      <section id="aiMediaView" class="panel" hidden>
+        <h2 id="aiMediaHeading">AI Image Studio</h2>
+        <p class="notice">Sử dụng dịch vụ Google Cloud chính thức đã được cấp quyền, không kết nối HELIAI. Mỗi lần tạo có thể phát sinh phí.</p>
+        <label class="ai-media-project">Google Cloud Project ID
+          <input id="aiMediaProject" autocomplete="off" placeholder="my-google-project-123">
+        </label>
+        <div id="aiImageFields">
+          <div class="grid">
+            <label>Model Imagen 4<select id="aiImageModel">
+              <option value="imagen-4.0-fast-generate-001">Imagen 4 Fast</option>
+              <option value="imagen-4.0-generate-001">Imagen 4 Standard</option>
+              <option value="imagen-4.0-ultra-generate-001">Imagen 4 Ultra</option>
+            </select></label>
+            <label>Tỷ lệ khung hình<select id="aiImageRatio">
+              <option value="1:1">1:1</option><option value="3:4">3:4</option>
+              <option value="4:3">4:3</option><option value="9:16">9:16</option><option value="16:9">16:9</option>
+            </select></label>
+            <label>Số ảnh<select id="aiImageCount">
+              <option value="1">1 ảnh</option><option value="2">2 ảnh</option>
+              <option value="3">3 ảnh</option><option value="4">4 ảnh</option>
+            </select></label>
+          </div>
+          <label class="veo-prompt-label">Prompt hình ảnh
+            <textarea id="aiImagePrompt" rows="5" maxlength="12000" placeholder="Mô tả chủ thể, bố cục, ánh sáng, màu sắc, phong cách ảnh..."></textarea>
+          </label>
+        </div>
+        <div id="aiAudioFields" hidden>
+          <div class="grid">
+            <label>Ngôn ngữ<select id="aiAudioLanguage">
+              <option value="vi-VN">Tiếng Việt</option><option value="en-US">English (US)</option>
+              <option value="en-GB">English (UK)</option><option value="ja-JP">Japanese</option>
+              <option value="ko-KR">Korean</option>
+            </select></label>
+            <label>Giọng đọc (tải danh sách từ Google)<select id="aiAudioVoice">
+              <option value="">Bấm nút Tải giọng đọc</option>
+            </select></label>
+            <label>Tốc độ đọc<input id="aiAudioRate" type="number" min="0.5" max="2" step="0.1" value="1"></label>
+            <label>Định dạng<select id="aiAudioEncoding"><option value="MP3">MP3</option><option value="LINEAR16">WAV</option></select></label>
+          </div>
+          <button id="aiAudioLoadVoices" type="button">Tải giọng đọc có sẵn</button>
+          <label class="veo-prompt-label">Văn bản cần đọc
+            <textarea id="aiAudioText" rows="6" maxlength="4800" placeholder="Nhập đoạn văn cần chuyển thành giọng nói..."></textarea>
+          </label>
+        </div>
+        <label class="veo-consent"><input type="checkbox" id="aiMediaConsent">
+          Tôi đồng ý gửi nội dung này tới Google Cloud và hiểu tác vụ có thể phát sinh chi phí.
+        </label>
+        <div class="media-actions"><button id="aiMediaGenerate" class="primary">Tạo ảnh AI</button>
+          <button id="aiMediaReload" type="button">Làm mới thư viện</button></div>
+        <p id="aiMediaStatus" role="status" class="notice" aria-live="polite">Chưa có yêu cầu.</p>
+        <h3>Thư viện kết quả AI</h3>
+        <div id="aiMediaHistory" class="history-grid"></div>
+        <p id="aiMediaEmpty" class="notice">Chưa có ảnh hoặc âm thanh tạo từ bản mới.</p>
+        <div id="aiMediaPreviewBox" hidden>
+          <div class="history-head"><h3>Xem trước</h3><button id="aiMediaPreviewClose" type="button">Đóng</button></div>
+          <img id="aiMediaPreviewImage" alt="Ảnh AI đã tạo" hidden>
+          <audio id="aiMediaPreviewAudio" controls hidden></audio>
+        </div>
       </section>
       <div id="workflowView">
       <section class="toolbar"><label class="search"><span>⌕</span><input id="search" placeholder="Tìm workflow..." aria-label="Tìm workflow"></label><button class="primary" id="new">＋ Tạo workflow</button></section>
