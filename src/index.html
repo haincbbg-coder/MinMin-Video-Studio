@@ -22,7 +22,7 @@
       <p class="section-label">CÔNG CỤ VIDEO</p>
       <nav aria-label="Công cụ video"><button class="nav-item" data-kind="merge">⊞ <span>Ghép Video<small>Tự chuẩn hóa trước khi ghép</small></span></button><button class="nav-item" data-kind="cut">✂ <span>Cắt Video<small>Cắt đoạn MP4 bằng FFmpeg</small></span></button></nav><div class="coming">Tải video <small>Chưa triển khai</small></div>
       <p class="section-label">HỆ THỐNG</p>
-      <div class="coming">Cài đặt · Nhật ký <small>Chưa triển khai</small></div>
+      <nav aria-label="Hệ thống"><button class="nav-item" data-kind="system_check">⚙ <span>Kiểm tra hệ thống<small>FFmpeg · Google Cloud</small></span></button></nav>
       <footer class="sidebar-footer" aria-label="Thông tin phiên bản và tác giả">
         <div class="sidebar-version">MinMin Video Studio <span id="appVersion">v0.1.0</span></div>
         <div class="sidebar-build">Sprint 3D · AI</div>
@@ -31,6 +31,13 @@
     </aside>
     <main class="main">
       <header class="topbar"><div><p class="eyebrow">MINMIN / WORKFLOWS</p><h1 id="heading">Text to Video</h1></div><span class="badge">SPRINT 3D · AI</span></header>
+      <section id="systemCheckView" class="panel" hidden>
+        <h2>Kiểm tra môi trường MinMin</h2>
+        <p class="notice">Kiểm tra chương trình đã cài và trạng thái đăng nhập. Không hiển thị mật khẩu, API Key hay access token.</p>
+        <div class="media-actions"><button id="runSystemCheck" class="primary" type="button">Kiểm tra ngay</button></div>
+        <div id="systemCheckResults" class="diagnostic-results" aria-live="polite">Chưa kiểm tra.</div>
+        <p class="notice">Lưu ý: Trạng thái đăng nhập thành công không chứng minh đã bật API, có billing hoặc có quyền sử dụng Veo/Imagen.</p>
+      </section>
       <section id="veoView" class="panel" hidden>
         <h2 id="veoHeading">Veo 3.1 · Tạo video từ văn bản</h2>
         <p class="notice">Kết nối Google Cloud Vertex AI chính thức. Cần project đã bật Vertex AI, quyền truy cập Veo, Cloud Storage và gcloud CLI đã đăng nhập. Không dùng API/cookie của HELIAI.</p>
