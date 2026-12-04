@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { processMedia } = require('./media.cjs');
+const { processMedia, abortMedia } = require('./media.cjs');
 
 const MAX_WORKFLOWS = 1000;
 const MAX_FILE_BYTES = 2_000_000;
@@ -66,7 +66,10 @@ app.whenReady().then(() => {
     const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: 'minmin-output.mp4', filters: [{ name: 'MP4', extensions: ['mp4'] }] });
     return result.canceled ? null : result.filePath;
   });
-  ipcMain.handle('media:run', (event, spec) => processMedia(spec));
+  ipcMain.handle('media:run', (event, spec) => processMedia(spec, progress => {
+    if (!event.sender.isDestroyed()) event.sender.send('media:progress', progress);
+  }));
+  ipcMain.handle('media:cancel', () => abortMedia());
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
