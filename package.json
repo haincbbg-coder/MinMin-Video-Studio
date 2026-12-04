@@ -1,6 +1,6 @@
 {
   "name": "minmin-video-studio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Independent Windows workflow and media studio",
   "main": "electron/main.cjs",
