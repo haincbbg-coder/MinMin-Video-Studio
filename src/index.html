@@ -44,6 +44,10 @@
           <button id="veoPickImage" type="button">Chọn ảnh JPEG / PNG</button>
           <span id="veoImageName">Chưa chọn ảnh đầu vào</span>
         </div>
+        <div id="veoReferencesArea" class="media-actions" hidden>
+          <button id="veoPickReferences" type="button">Chọn 1–3 ảnh tham chiếu</button>
+          <span id="veoReferencesName">Chưa chọn ảnh tham chiếu</span>
+        </div>
         <label class="veo-prompt-label">Prompt video<textarea id="veoPrompt" rows="6" maxlength="12000" placeholder="Mô tả cảnh quay, máy quay, chuyển động, ánh sáng, âm thanh..."></textarea></label>
         <label class="veo-consent"><input type="checkbox" id="veoConsent"> Tôi xác nhận muốn gửi yêu cầu tạo video thật. Google Cloud có thể tính phí theo model, số lượng và thời lượng đã chọn.</label>
         <div class="media-actions"><button id="veoSubmit" class="primary">Tạo video bằng Veo</button><button id="veoReload" type="button">Tải lại danh sách</button></div>
