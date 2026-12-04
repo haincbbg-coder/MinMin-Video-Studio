@@ -19,6 +19,7 @@ function render() {
   $('heading').textContent = labels[active];
   const isMedia = active === 'merge' || active === 'cut';
   $('workflowView').hidden = isMedia;
+  $('veoView').hidden = active !== 'text_to_video';
   $('mediaView').hidden = !isMedia;
   if (isMedia) {
     $('mediaHeading').textContent = labels[active];
@@ -366,3 +367,79 @@ $('mediaRun').addEventListener('click', async () => {
   try { workflows = await window.minmin.load(); render(); await refreshHistory(); }
   catch (error) { notify('Không đọc được dữ liệu: ' + error.message, true); }
 })();
+
+let veoBusy = false;
+function veoMessage(message, error = false) {
+  $('veoNotice').textContent = message;
+  $('veoNotice').style.color = error ? '#ffa5aa' : '#9fe2bd';
+}
+function renderVeoJobs(items) {
+  const list = $('veoJobs');
+  list.replaceChildren();
+  $('veoEmpty').hidden = items.length > 0;
+  for (const job of items) {
+    const card = document.createElement('article');
+    card.className = 'veo-job';
+    const heading = document.createElement('strong');
+    heading.textContent = (job.model || 'Veo') + ' · ' + ({submitted:'Đã gửi',running:'Đang tạo',done:'Hoàn thành',error:'Lỗi'}[job.status] || job.status);
+    const info = document.createElement('p');
+    info.textContent = new Date(job.createdAt).toLocaleString('vi-VN') + ' · ' + job.count + ' video · ' + job.duration + ' giây';
+    const prompt = document.createElement('p');
+    prompt.className = 'veo-job-prompt';
+    prompt.textContent = job.prompt;
+    const status = document.createElement('p');
+    status.textContent = job.error || (job.outputs?.length ? job.outputs.join(' | ') : 'Chờ Google Cloud hoàn tất tác vụ.');
+    const actions = document.createElement('div');
+    actions.className = 'history-actions';
+    for (const [label, action] of [['Kiểm tra trạng thái','refresh'], ['Tải về máy','download']]) {
+      if (action === 'download' && (!job.outputs?.length || job.status !== 'done')) continue;
+      const btn = document.createElement('button');
+      btn.type='button';btn.textContent=label;btn.dataset.id=job.id;btn.dataset.action=action;
+      actions.append(btn);
+    }
+    card.append(heading, info, prompt, status, actions);
+    list.append(card);
+  }
+}
+async function loadVeoJobs() {
+  try { renderVeoJobs(await window.minmin.aiJobs()); }
+  catch (error) { veoMessage('Không tải được tác vụ: '+error.message,true); }
+}
+$('veoReload').addEventListener('click', loadVeoJobs);
+$('veoSubmit').addEventListener('click', async () => {
+  if (veoBusy) return;
+  if (!$('veoConsent').checked) return veoMessage('Cần xác nhận chi phí trước khi gửi.',true);
+  const spec = {
+    project:$('veoProject').value.trim(),bucket:$('veoBucket').value.trim(),
+    model:$('veoModel').value,prompt:$('veoPrompt').value.trim(),
+    ratio:$('veoRatio').value,duration:Number($('veoDuration').value),
+    count:Number($('veoCount').value),confirmPaid:true
+  };
+  if(!confirm('Gửi '+spec.count+' video '+spec.duration+' giây tới Google Cloud '+spec.model+'? Tác vụ này CÓ THỂ PHÁT SINH CHI PHÍ.')) return;
+  veoBusy=true;$('veoSubmit').disabled=true;
+  veoMessage('Đang gửi tác vụ tới Google Cloud...');
+  try {
+    const job=await window.minmin.aiSubmit(spec);
+    $('veoConsent').checked=false;
+    veoMessage('Đã gửi tác vụ: '+job.id+'. Bấm Kiểm tra trạng thái sau khi Google xử lý.');
+    await loadVeoJobs();
+  } catch(error) {veoMessage('Không gửi được: '+error.message,true);}
+  finally {veoBusy=false;$('veoSubmit').disabled=false;}
+});
+$('veoJobs').addEventListener('click', async event => {
+  const button=event.target.closest('button[data-action]');
+  if(!button)return;
+  button.disabled=true;
+  try {
+    if(button.dataset.action==='refresh') {
+      const updated=await window.minmin.aiRefresh(button.dataset.id);
+      veoMessage(updated.status==='done'?'Google đã hoàn thành tác vụ.': 'Trạng thái: '+updated.status);
+      await loadVeoJobs();
+    } else if(button.dataset.action==='download') {
+      const res=await window.minmin.aiDownload(button.dataset.id);
+      veoMessage(res.cancelled?'Đã hủy chọn thư mục.':'Đã tải '+res.count+' video về '+res.directory);
+    }
+  } catch(error) {veoMessage('Thao tác thất bại: '+error.message,true);}
+  finally {button.disabled=false;}
+});
+loadVeoJobs();
