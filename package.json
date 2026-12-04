@@ -1,17 +1,58 @@
 {
   "name": "minmin-video-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Independent Windows workflow and media studio",
   "main": "electron/main.cjs",
   "scripts": {
     "start": "electron .",
-    "check": "node --check electron/main.cjs && node --check electron/media.cjs && node --check electron/media-library.cjs && node --check electron/ai-veo.cjs && node --check electron/ai-media.cjs && node --check electron/preload.cjs && node --check src/renderer.js && node tests/smoke.cjs && node tests/ai-veo.cjs && node tests/ai-media.cjs"
+    "check": "node --check electron/main.cjs && node --check electron/media.cjs && node --check electron/media-library.cjs && node --check electron/ai-veo.cjs && node --check electron/ai-media.cjs && node --check electron/preload.cjs && node --check src/renderer.js && node tests/smoke.cjs && node tests/ai-veo.cjs && node tests/ai-media.cjs",
+    "dist:win": "electron-builder --win nsis portable --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^35.0.0"
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
   },
   "engines": {
     "node": ">=20"
+  },
+  "author": "Trung Kiên Hà",
+  "build": {
+    "appId": "cloud.minmin.video-studio",
+    "productName": "MinMin Video Studio",
+    "copyright": "Copyright © 2026 Trung Kiên Hà",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "MinMin-Video-Studio-${version}-${arch}-${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "MinMin Video Studio"
+    }
   }
 }
