@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { processMedia, abortMedia } = require('./media.cjs');
 const { inspectMany, readHistory, addHistory } = require('./media-library.cjs');
+const veo = require('./ai-veo.cjs');
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'minminvideo', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true }
@@ -76,6 +77,14 @@ app.whenReady().then(() => {
       const range = request.headers.get('range');
       return net.fetch(pathToFileURL(file).toString(), { headers: range ? { range } : {} });
     } catch { return new Response('Not found', { status: 404 }); }
+  });
+  ipcMain.handle('ai:jobs', () => veo.readJobs(app.getPath('userData')));
+  ipcMain.handle('ai:submit', (_event, spec) => veo.submit(app.getPath('userData'), spec));
+  ipcMain.handle('ai:refresh', (_event, id) => veo.refresh(app.getPath('userData'), id));
+  ipcMain.handle('ai:download', async (event, id) => {
+    const folder = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {properties:['openDirectory']});
+    if(folder.canceled || !folder.filePaths[0]) return {cancelled:true};
+    return veo.download(app.getPath('userData'), id, folder.filePaths[0]);
   });
   ipcMain.handle('workflows:load', loadWorkflows);
   ipcMain.handle('workflows:save', saveWorkflows);
