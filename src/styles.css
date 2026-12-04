@@ -58,3 +58,11 @@
 #aiMediaPreviewAudio{display:block;width:100%;margin-top:18px}
 #aiMediaPreviewBox [hidden]{display:none!important}
 #aiMediaPreviewBox button{background:#294777;border:1px solid #5373a4;color:white;padding:9px 14px;border-radius:8px}
+
+/* Sidebar metadata stays at the lower-left even on long workspace pages. */
+.sidebar{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#36558a transparent}
+.sidebar-footer{margin-top:auto;padding:22px 13px 9px;border-top:1px solid #36538a;display:grid;gap:5px;color:#bdd2f1;font-size:12px}
+.sidebar-version{font-weight:650;line-height:1.6}
+.sidebar-version span{color:#7cdbfa;font-weight:750}
+.sidebar-build{color:#8aa9d7;font-size:11px}
+.sidebar-credit{color:#eef6ff;font-size:12px;font-weight:700;letter-spacing:.015em}
