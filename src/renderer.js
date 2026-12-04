@@ -62,6 +62,7 @@ async function persist(next) {
 }
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
   if (mediaBusy) return notify('Hãy hoàn tất hoặc hủy tác vụ đang xử lý trước khi chuyển trang', true);
+  closePreview();
   active = btn.dataset.kind; $('search').value = ''; mediaInputs = []; mediaOutput = null; syncMedia(); render();
 }));
 $('search').addEventListener('input', render);
@@ -105,6 +106,10 @@ let mediaInputs = [];
 let mediaOutput = null;
 let mediaBusy = false;
 let thumbnails = new Map();
+let mediaDetails = new Map();
+let mediaPreviewURLs = new Map();
+let historyCache = [];
+let dragSource = -1;
 let thumbnailRequest = 0;
 function syncMedia() {
   $('mediaInputs').textContent = mediaInputs.length ? mediaInputs.length + ' video đã chọn' : 'Chưa chọn video';
@@ -112,6 +117,29 @@ function syncMedia() {
   list.replaceChildren();
   mediaInputs.forEach((file, index) => {
     const li = document.createElement('li');
+    li.draggable = !mediaBusy && active === 'merge';
+    li.dataset.index = index;
+    li.addEventListener('dragstart', event => {
+      dragSource = index;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(index));
+    });
+    li.addEventListener('dragover', event => {
+      if (event.dataTransfer.types.includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    });
+    li.addEventListener('drop', event => {
+      if (event.dataTransfer.files.length) return;
+      event.preventDefault();
+      const from = dragSource;
+      const to = Number(li.dataset.index);
+      if (mediaBusy || from < 0 || from >= mediaInputs.length || to < 0 || to >= mediaInputs.length || from === to) return;
+      const [moved] = mediaInputs.splice(from, 1);
+      mediaInputs.splice(to, 0, moved);
+      dragSource = -1;
+      syncMedia();
+    });
     const name = document.createElement('span');
     name.textContent = (index + 1) + '. ' + file.split(/[\\/]/).pop();
     name.title = file;
@@ -120,8 +148,23 @@ function syncMedia() {
     thumbnail.alt = 'Ảnh thu nhỏ video ' + (index + 1);
     if (thumbnails.get(file)) thumbnail.src = thumbnails.get(file);
     else thumbnail.classList.add('thumb-unavailable');
-    li.append(thumbnail);
-    li.append(name);
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'thumb-button';
+    play.title = 'Xem trước video';
+    play.dataset.action = 'preview';
+    play.dataset.index = index;
+    play.append(thumbnail);
+    li.append(play);
+    const text = document.createElement('span');
+    const info = mediaDetails.get(file);
+    const duration = info?.duration ? formatDuration(info.duration) : '';
+    const resolution = info?.width && info?.height ? info.width + '×' + info.height : '';
+    const fps = info?.fps ? info.fps + ' FPS' : '';
+    const meta = document.createElement('small');
+    meta.textContent = [duration, resolution, fps].filter(Boolean).join(' · ') || 'Đang đọc thông số…';
+    text.append(name, meta);
+    li.append(text);
     for (const [label, action, disabled] of [['↑', 'up', index === 0], ['↓', 'down', index === mediaInputs.length - 1], ['×', 'remove', false]]) {
       const button = document.createElement('button');
       button.type = 'button'; button.textContent = label; button.dataset.action = action; button.dataset.index = index;
@@ -143,6 +186,12 @@ $('mediaList').addEventListener('click', event => {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const i = Number(button.dataset.index);
+  if (button.dataset.action === 'preview') {
+    const url = mediaPreviewURLs.get(mediaInputs[i]);
+    if (url) openPreview(url, mediaInputs[i].split(/[\\/]/).pop());
+    else notify('Chưa có bản xem trước cho video này', true);
+    return;
+  }
   if (!Number.isInteger(i) || i < 0 || i >= mediaInputs.length) return;
   if (button.dataset.action === 'remove') mediaInputs.splice(i, 1);
   if (button.dataset.action === 'up' && i > 0) [mediaInputs[i - 1], mediaInputs[i]] = [mediaInputs[i], mediaInputs[i - 1]];
@@ -156,13 +205,26 @@ async function loadInputThumbnails() {
   try {
     const result = await window.minmin.mediaInspect(paths);
     if (token !== thumbnailRequest) return;
-    for (const item of result) if (item && item.thumbnail) thumbnails.set(item.file, item.thumbnail);
+    for (const item of result) if (item) {
+      if (item.thumbnail) thumbnails.set(item.file, item.thumbnail);
+      mediaDetails.set(item.file, item);
+      if (item.preview) mediaPreviewURLs.set(item.file, item.preview);
+    }
     syncMedia();
   } catch (error) { notify('Không lấy được ảnh thu nhỏ: ' + error.message, true); }
 }
 async function refreshHistory() {
   try {
-    const items = await window.minmin.mediaHistory();
+    historyCache = await window.minmin.mediaHistory();
+    renderHistory();
+  } catch (error) { notify('Không đọc được lịch sử: ' + error.message, true); }
+}
+function renderHistory() {
+    const search = $('historySearch').value.trim().toLowerCase();
+    const kind = $('historyFilter').value;
+    const items = historyCache.filter(item =>
+      (kind === 'all' || item.mode === kind) &&
+      item.output.split(/[\\/]/).pop().toLowerCase().includes(search));
     const list = $('historyList');
     list.replaceChildren();
     $('historyEmpty').hidden = items.length > 0;
@@ -180,7 +242,7 @@ async function refreshHistory() {
       meta.title = item.output;
       const actions = document.createElement('div');
       actions.className = 'history-actions';
-      for (const [label, action] of [['▶ Mở video', 'open'], ['📁 Mở thư mục', 'reveal']]) {
+      for (const [label, action] of [['▶ Xem trước', 'preview'], ['Mở video', 'open'], ['📁 Thư mục', 'reveal']]) {
         const btn = document.createElement('button');
         btn.textContent = label;
         btn.type = 'button';
@@ -191,20 +253,78 @@ async function refreshHistory() {
       card.append(thumb, title, meta, actions);
       list.append(card);
     }
-  } catch (error) { notify('Không đọc được lịch sử: ' + error.message, true); }
 }
+$('historySearch').addEventListener('input', renderHistory);
+$('historyFilter').addEventListener('change', renderHistory);
 $('historyRefresh').addEventListener('click', refreshHistory);
 $('historyList').addEventListener('click', async event => {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   try {
+    if (button.dataset.action === 'preview') {
+      const url = await window.minmin.mediaPreviewHistory(button.dataset.id);
+      const item = historyCache.find(x => x.id === button.dataset.id);
+      openPreview(url, item ? item.output.split(/[\\/]/).pop() : 'Video');
+    }
     if (button.dataset.action === 'open') await window.minmin.mediaOpenHistory(button.dataset.id);
     if (button.dataset.action === 'reveal') await window.minmin.mediaRevealHistory(button.dataset.id);
   } catch (error) { notify('Không mở được video: ' + error.message, true); }
 });
+function formatDuration(value) {
+  const seconds = Math.max(0, Math.floor(value || 0));
+  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+}
+function openPreview(url, title) {
+  const video = $('previewPlayer');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  $('previewName').textContent = title;
+  $('previewArea').hidden = false;
+  video.src = url;
+  video.load();
+}
+function closePreview() {
+  const video = $('previewPlayer');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  $('previewArea').hidden = true;
+}
+$('previewClose').addEventListener('click', closePreview);
+const dropZone = $('dropZone');
+for (const eventName of ['dragenter', 'dragover']) {
+  dropZone.addEventListener(eventName, event => {
+    event.preventDefault();
+    dropZone.classList.add('over');
+    event.dataTransfer.dropEffect = 'copy';
+  });
+}
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', async event => {
+  event.preventDefault();
+  dropZone.classList.remove('over');
+  if (mediaBusy) return;
+  const files = Array.from(event.dataTransfer.files || []).slice(0, 30);
+  const paths = [];
+  for (const file of files) {
+    try {
+      const p = window.minmin.mediaDropPath(file);
+      if (p && /\.(mp4|mov|mkv|webm|avi|m4v|ts)$/i.test(p)) paths.push(p);
+    } catch {}
+  }
+  if (!paths.length) return notify('Chưa nhận được video hợp lệ từ thao tác kéo thả', true);
+  mediaInputs = active === 'cut' ? paths.slice(0, 1) : [...new Set([...mediaInputs, ...paths])].slice(0, 30);
+  syncMedia();
+  await loadInputThumbnails();
+});
 window.minmin.onMediaProgress(info => {
   if (!mediaBusy || !info || typeof info.detail !== 'string') return;
-  $('mediaProgress').textContent = info.detail + (info.stage === 'normalize' ? ' (' + info.completed + '/' + info.total + ')' : '');
+  $('mediaProgress').textContent = info.detail;
+  if (Number.isFinite(info.percent)) {
+    $('mediaProgressBar').value = info.percent;
+    $('mediaProgressPercent').textContent = info.percent + '%';
+  }
 });
 $('mediaCancel').addEventListener('click', async () => {
   if (!mediaBusy) return;
@@ -226,7 +346,7 @@ $('mediaOutput').addEventListener('click', async () => {
 $('mediaRun').addEventListener('click', async () => {
   if (!mediaInputs.length || !mediaOutput) return notify('Hãy chọn video đầu vào và tệp đầu ra', true);
   const mode = active;
-  mediaBusy = true; syncMedia(); $('mediaProgress').textContent = 'Đang khởi động FFmpeg'; notify('Đang chạy FFmpeg, có thể hủy tác vụ nếu cần.');
+  mediaBusy = true; syncMedia(); $('mediaProgressBar').value = 0; $('mediaProgressPercent').textContent = '0%'; $('mediaProgress').textContent = 'Đang khởi động FFmpeg'; notify('Đang chạy FFmpeg, có thể hủy tác vụ nếu cần.');
   try {
     const result = await window.minmin.mediaRun({
       mode, inputs: [...mediaInputs], output: mediaOutput,
@@ -234,6 +354,8 @@ $('mediaRun').addEventListener('click', async () => {
       start: $('mediaStart').value, duration: $('mediaDuration').value
     });
     $('mediaProgress').textContent = 'Hoàn thành';
+    $('mediaProgressBar').value = 100;
+    $('mediaProgressPercent').textContent = '100%';
     notify('Đã xuất video thành công: ' + result.output + (result.historyWarning ? ' · ' + result.historyWarning : ''));
     await refreshHistory();
   } catch (error) { $('mediaProgress').textContent = 'Đã dừng hoặc xảy ra lỗi'; notify('Xử lý thất bại: ' + error.message, true); }
