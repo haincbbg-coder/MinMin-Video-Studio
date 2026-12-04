@@ -104,6 +104,8 @@ $('form').addEventListener('submit', async event => {
 let mediaInputs = [];
 let mediaOutput = null;
 let mediaBusy = false;
+let thumbnails = new Map();
+let thumbnailRequest = 0;
 function syncMedia() {
   $('mediaInputs').textContent = mediaInputs.length ? mediaInputs.length + ' video đã chọn' : 'Chưa chọn video';
   const list = $('mediaList');
@@ -113,6 +115,12 @@ function syncMedia() {
     const name = document.createElement('span');
     name.textContent = (index + 1) + '. ' + file.split(/[\\/]/).pop();
     name.title = file;
+    const thumbnail = document.createElement('img');
+    thumbnail.className = 'video-thumb';
+    thumbnail.alt = 'Ảnh thu nhỏ video ' + (index + 1);
+    if (thumbnails.get(file)) thumbnail.src = thumbnails.get(file);
+    else thumbnail.classList.add('thumb-unavailable');
+    li.append(thumbnail);
     li.append(name);
     for (const [label, action, disabled] of [['↑', 'up', index === 0], ['↓', 'down', index === mediaInputs.length - 1], ['×', 'remove', false]]) {
       const button = document.createElement('button');
@@ -141,6 +149,59 @@ $('mediaList').addEventListener('click', event => {
   if (button.dataset.action === 'down' && i < mediaInputs.length - 1) [mediaInputs[i + 1], mediaInputs[i]] = [mediaInputs[i], mediaInputs[i + 1]];
   syncMedia();
 });
+async function loadInputThumbnails() {
+  const token = ++thumbnailRequest;
+  const paths = [...mediaInputs];
+  if (!paths.length) return;
+  try {
+    const result = await window.minmin.mediaInspect(paths);
+    if (token !== thumbnailRequest) return;
+    for (const item of result) if (item && item.thumbnail) thumbnails.set(item.file, item.thumbnail);
+    syncMedia();
+  } catch (error) { notify('Không lấy được ảnh thu nhỏ: ' + error.message, true); }
+}
+async function refreshHistory() {
+  try {
+    const items = await window.minmin.mediaHistory();
+    const list = $('historyList');
+    list.replaceChildren();
+    $('historyEmpty').hidden = items.length > 0;
+    for (const item of items) {
+      const card = document.createElement('article');
+      card.className = 'history-card';
+      const thumb = document.createElement('img');
+      thumb.className = 'history-thumb';
+      thumb.alt = 'Ảnh thu nhỏ video đã xuất';
+      if (typeof item.thumbnail === 'string' && item.thumbnail.startsWith('data:image/jpeg;base64,')) thumb.src = item.thumbnail;
+      const title = document.createElement('strong');
+      title.textContent = item.output.split(/[\\/]/).pop();
+      const meta = document.createElement('p');
+      meta.textContent = (item.mode === 'cut' ? 'Cắt video' : 'Ghép ' + item.count + ' video') + ' · ' + new Date(item.createdAt).toLocaleString('vi-VN');
+      meta.title = item.output;
+      const actions = document.createElement('div');
+      actions.className = 'history-actions';
+      for (const [label, action] of [['▶ Mở video', 'open'], ['📁 Mở thư mục', 'reveal']]) {
+        const btn = document.createElement('button');
+        btn.textContent = label;
+        btn.type = 'button';
+        btn.dataset.id = item.id;
+        btn.dataset.action = action;
+        actions.append(btn);
+      }
+      card.append(thumb, title, meta, actions);
+      list.append(card);
+    }
+  } catch (error) { notify('Không đọc được lịch sử: ' + error.message, true); }
+}
+$('historyRefresh').addEventListener('click', refreshHistory);
+$('historyList').addEventListener('click', async event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  try {
+    if (button.dataset.action === 'open') await window.minmin.mediaOpenHistory(button.dataset.id);
+    if (button.dataset.action === 'reveal') await window.minmin.mediaRevealHistory(button.dataset.id);
+  } catch (error) { notify('Không mở được video: ' + error.message, true); }
+});
 window.minmin.onMediaProgress(info => {
   if (!mediaBusy || !info || typeof info.detail !== 'string') return;
   $('mediaProgress').textContent = info.detail + (info.stage === 'normalize' ? ' (' + info.completed + '/' + info.total + ')' : '');
@@ -155,7 +216,7 @@ $('mediaCancel').addEventListener('click', async () => {
 $('mediaPick').addEventListener('click', async () => {
   try {
     const files = await window.minmin.mediaPickInputs();
-    if (files.length) { mediaInputs = active === 'cut' ? files.slice(0, 1) : files; syncMedia(); }
+    if (files.length) { mediaInputs = active === 'cut' ? files.slice(0, 1) : files; syncMedia(); await loadInputThumbnails(); }
   } catch (error) { notify(error.message, true); }
 });
 $('mediaOutput').addEventListener('click', async () => {
@@ -173,12 +234,13 @@ $('mediaRun').addEventListener('click', async () => {
       start: $('mediaStart').value, duration: $('mediaDuration').value
     });
     $('mediaProgress').textContent = 'Hoàn thành';
-    notify('Đã xuất video thành công: ' + result.output);
+    notify('Đã xuất video thành công: ' + result.output + (result.historyWarning ? ' · ' + result.historyWarning : ''));
+    await refreshHistory();
   } catch (error) { $('mediaProgress').textContent = 'Đã dừng hoặc xảy ra lỗi'; notify('Xử lý thất bại: ' + error.message, true); }
   finally { mediaBusy = false; syncMedia(); }
 });
 
 (async function init() {
-  try { workflows = await window.minmin.load(); render(); }
+  try { workflows = await window.minmin.load(); render(); await refreshHistory(); }
   catch (error) { notify('Không đọc được dữ liệu: ' + error.message, true); }
 })();
