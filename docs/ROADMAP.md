@@ -58,3 +58,15 @@
 - [ ] HTML5 Chromium không phát được mọi codec; có nút mở file bằng trình phát hệ thống.
 - [ ] Không nhận dạng video đầu ra bị xóa/đổi đường dẫn trước khi người dùng bấm mở.
 - [ ] Chưa có clip timeline, chỉnh âm lượng hay ghép theo crossfade.
+
+## Sprint 3A – Text to Video (đã có mã, chưa kiểm thử API thực tế)
+- [x] Adapter cho Vertex AI Veo 3.1 GA us-central1 dùng predictLongRunning/fetchPredictOperation.
+- [x] Access token từ gcloud CLI tại Windows (không commit/lưu key), không phụ thuộc HELIAI.
+- [x] Form Project/Cloud Storage/model/prompt/ratio/duration/count; xác nhận chi phí hai bước.
+- [x] Lưu operation ID và danh sách job cục bộ; kiểm tra trạng thái thủ công.
+- [x] Tải MP4 từ Google Cloud Storage qua HTTPS token và không ghi đè file có sẵn.
+- [x] Kiểm thử đầu vào offline: model allowlist, xác nhận phí, giá trị cấu hình.
+- [ ] Kiểm thử thực tế với Google Cloud project đã có billing và quyền Veo.
+- [ ] Giá thành ước tính, quota, chi tiết lỗi theo provider và retry an toàn.
+- [ ] Polling tự động, tải nhiều file an toàn khi mất mạng, quản lý batch.
+- [ ] Frames to Video, reference images, AI Image Studio, Text to Audio.
