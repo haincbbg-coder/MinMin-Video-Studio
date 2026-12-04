@@ -35,12 +35,14 @@ function numeric(value, min, max, label) {
   if (!Number.isFinite(n) || n < min || n > max) throw new Error(label + ' không hợp lệ');
   return n;
 }
-function command(program, args, timeoutMs = 2 * 60 * 60 * 1000) {
+function command(program, args, timeoutMs = 2 * 60 * 60 * 1000, onSeconds = null) {
   return new Promise((resolve, reject) => {
     ensureNotCancelled();
-    const child = spawn(program, args, { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const commandArgs = onSeconds && program === 'ffmpeg' ? [...args, '-progress', 'pipe:2', '-nostats'] : args;
+    const child = spawn(program, commandArgs, { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     activeProcess = child;
     let stdout = '', stderr = '', settled = false;
+    let progressTail = '';
     const timer = setTimeout(() => { child.kill(); }, timeoutMs);
     const finalize = (error, value) => {
       if (settled) return;
@@ -51,7 +53,22 @@ function command(program, args, timeoutMs = 2 * 60 * 60 * 1000) {
       else error ? reject(error) : resolve(value);
     };
     child.stdout.on('data', chunk => { stdout = (stdout + chunk.toString()).slice(-1_500_000); });
-    child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-16000); });
+    child.stderr.on('data', chunk => {
+      const data = chunk.toString();
+      stderr = (stderr + data).slice(-16000);
+      if (onSeconds) {
+        progressTail += data;
+        const lines = progressTail.split(/\r?\n/);
+        progressTail = (lines.pop() || '').slice(-200);
+        for (const line of lines) {
+          const match = line.match(/^out_time=(\d+):(\d+):(\d+(?:\.\d+)?)$/);
+          if (match) {
+            const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+            if (Number.isFinite(seconds)) onSeconds(seconds);
+          }
+        }
+      }
+    });
     child.on('error', error => finalize(new Error(error.code === 'ENOENT'
       ? 'Không tìm thấy ' + program + '. Hãy cài FFmpeg (gồm ffmpeg và ffprobe) và mở lại ứng dụng.'
       : program + ': ' + error.message)));
@@ -67,7 +84,7 @@ async function probe(file) {
   const video = metadata.streams?.find(s => s.codec_type === 'video' && Number(s.width) > 0 && Number(s.height) > 0);
   if (!video) throw new Error('Không có hình ảnh video hợp lệ: ' + path.basename(file));
   const hasAudio = metadata.streams.some(s => s.codec_type === 'audio');
-  return { video, hasAudio };
+  return { video, hasAudio, duration: Math.max(0, Number(metadata.format?.duration) || 0) };
 }
 function outputSize(video, quality = '1080p', layout = 'auto') {
   const w = Number(video.width), h = Number(video.height);
@@ -88,7 +105,7 @@ function outputSize(video, quality = '1080p', layout = 'auto') {
   if (!sizes[quality] || !sizes[quality][orientation]) throw new Error('Chất lượng hoặc tỷ lệ không hợp lệ');
   return sizes[quality][orientation];
 }
-async function normalize(file, output, size, hasAudio) {
+async function normalize(file, output, size, hasAudio, onSeconds = null) {
   const [w, h] = size;
   const args = ['-hide_banner', '-nostdin', '-y', '-i', file];
   if (!hasAudio) args.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000');
@@ -99,7 +116,7 @@ async function normalize(file, output, size, hasAudio) {
     '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2',
     '-shortest', '-movflags', '+faststart', output
   );
-  await command('ffmpeg', args);
+  await command('ffmpeg', args, 2 * 60 * 60 * 1000, onSeconds);
 }
 async function processMedia(spec, onProgress = () => {}) {
   if (busy) throw new Error('Một tác vụ media khác đang chạy');
@@ -116,8 +133,16 @@ async function processMedia(spec, onProgress = () => {}) {
   busy = true;
   cancelled = false;
   let tempDir;
+  let lastPercent = -1;
+  function progress(detail, percent, stage = 'processing') {
+    const value = Math.max(0, Math.min(100, Math.floor(Number(percent) || 0)));
+    if (value !== lastPercent || stage === 'done') {
+      lastPercent = value;
+      onProgress({ stage, percent: value, detail, completed: 0, total: inputs.length });
+    }
+  }
   try {
-    onProgress({ stage: 'prepare', completed: 0, total: inputs.length, detail: 'Đang chuẩn bị dữ liệu' });
+    progress('Đang chuẩn bị dữ liệu', 1, 'prepare');
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'minmin-media-'));
     const tempOutput = path.join(tempDir, 'result.mp4');
     if (spec.mode === 'merge') {
@@ -129,31 +154,37 @@ async function processMedia(spec, onProgress = () => {}) {
         const tempFile = path.join(tempDir, String(i).padStart(3, '0') + '.mp4');
         ensureNotCancelled();
         onProgress({ stage: 'normalize', completed: i, total: inputs.length, detail: 'Đang chuẩn hóa video ' + (i + 1) + '/' + inputs.length });
-        await normalize(inputs[i], tempFile, size, info.hasAudio);
+        const duration = info.duration;
+        await normalize(inputs[i], tempFile, size, info.hasAudio, seconds => {
+          if (duration > 0) progress('Đang chuẩn hóa video ' + (i + 1) + '/' + inputs.length,
+            3 + 87 * (i + Math.min(1, seconds / duration)) / inputs.length, 'normalize');
+        });
+        progress('Đã chuẩn hóa video ' + (i + 1), 3 + 87 * (i + 1) / inputs.length, 'normalize');
         onProgress({ stage: 'normalize', completed: i + 1, total: inputs.length, detail: 'Đã chuẩn hóa ' + (i + 1) + '/' + inputs.length });
         // Generated file names contain no quote or escaping edge cases.
         list.push("file '" + path.basename(tempFile) + "'");
       }
       const listPath = path.join(tempDir, 'concat.txt');
       await fs.writeFile(listPath, list.join('\n') + '\n');
-      onProgress({ stage: 'merge', completed: inputs.length, total: inputs.length, detail: 'Đang ghép và hoàn thiện MP4' });
+      progress('Đang ghép và hoàn thiện MP4', 92, 'merge');
       await command('ffmpeg', ['-hide_banner', '-nostdin', '-y', '-f', 'concat', '-safe', '1', '-i', listPath,
         '-map', '0:v:0', '-map', '0:a:0', '-c', 'copy', '-movflags', '+faststart', tempOutput]);
     } else {
       await probe(inputs[0]);
       const start = numeric(spec.start, 0, 86400, 'Điểm bắt đầu');
       const duration = numeric(spec.duration, 0.001, 86400, 'Thời lượng');
-      onProgress({ stage: 'cut', completed: 0, total: 1, detail: 'Đang cắt và mã hóa lại video' });
+      progress('Đang cắt và mã hóa lại video', 3, 'cut');
       await command('ffmpeg', ['-hide_banner', '-nostdin', '-y', '-ss', String(start), '-i', inputs[0], '-t', String(duration),
         '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
-        '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', tempOutput]);
+        '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', tempOutput],
+        2 * 60 * 60 * 1000, seconds => progress('Đang cắt và mã hóa video', 3 + 93 * Math.min(1, seconds / duration), 'cut'));
     }
     ensureNotCancelled();
-    onProgress({ stage: 'finalize', completed: inputs.length, total: inputs.length, detail: 'Đang lưu file kết quả' });
+    progress('Đang lưu file kết quả', 98, 'finalize');
     const stat = await fs.stat(tempOutput);
     if (stat.size < 1024) throw new Error('FFmpeg tạo ra tệp đầu ra không hợp lệ');
     await fs.copyFile(tempOutput, output, fsConstants.COPYFILE_EXCL);
-    onProgress({ stage: 'done', completed: inputs.length, total: inputs.length, detail: 'Hoàn thành' });
+    progress('Hoàn thành', 100, 'done');
     return { ok: true, output };
   } finally {
     busy = false;
