@@ -95,9 +95,28 @@ function validateSubmission(spec) {
   if(![4,6,8].includes(duration))throw new Error('Thời lượng chỉ được 4, 6 hoặc 8 giây');
   const count=Number(spec.count);
   if(!Number.isInteger(count)||count<1||count>4)throw new Error('Số lượng kết quả phải từ 1 đến 4');
-  const kind=spec.kind==='image_to_video'?'image_to_video':'text_to_video';
+  const kind=['text_to_video','image_to_video','reference_to_video'].includes(spec.kind)?spec.kind:'text_to_video';
   const imagePath=kind==='image_to_video'?nonEmpty(spec.imagePath,'Ảnh đầu vào',2048):null;
-  return {project,bucket,model,prompt,ratio,duration,count,kind,imagePath};
+  const referencePaths=kind==='reference_to_video'?spec.referencePaths:[];
+  if(kind==='reference_to_video' && (!Array.isArray(referencePaths) || referencePaths.length<1 || referencePaths.length>3)) {
+    throw new Error('Cần chọn từ 1 đến 3 ảnh tham chiếu');
+  }
+  if(kind==='reference_to_video' && duration!==8) throw new Error('Video tham chiếu yêu cầu thời lượng 8 giây');
+  if(kind==='reference_to_video' && count!==1) throw new Error('Chế độ ảnh tham chiếu hiện chỉ tạo một video mỗi lần');
+  return {project,bucket,model,prompt,ratio,duration,count,kind,imagePath,referencePaths};
+}
+async function readImageForVeo(imagePath) {
+  if(typeof imagePath!=='string'||!path.isAbsolute(imagePath)||
+     ![/\.png$/i,/\.jpe?g$/i].some(re=>re.test(imagePath))) {
+    throw new Error('Ảnh phải là JPEG hoặc PNG trên máy');
+  }
+  const stat=await fs.stat(imagePath);
+  if(!stat.isFile()||stat.size<100||stat.size>10*1024*1024)throw new Error('Mỗi ảnh cần nhỏ hơn 10 MB');
+  const bytes=await fs.readFile(imagePath);
+  const png=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+  const jpeg=bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
+  if(!png&&!jpeg)throw new Error('Nội dung ảnh không đúng định dạng JPEG/PNG');
+  return {bytesBase64Encoded:bytes.toString('base64'),mimeType:png?'image/png':'image/jpeg'};
 }
 async function submit(userData, spec) {
   if(submitting)throw new Error('Đang gửi yêu cầu khác');
@@ -109,16 +128,13 @@ async function submit(userData, spec) {
     const outputPrefix=cfg.bucket+'/minmin-'+jobId+'/';
     const instance={prompt:cfg.prompt};
     if(cfg.kind==='image_to_video') {
-      if(!path.isAbsolute(cfg.imagePath)||![/\.png$/i,/\.jpe?g$/i].some(re=>re.test(cfg.imagePath))) {
-        throw new Error('Ảnh tham chiếu phải là JPEG hoặc PNG trên máy');
+      instance.image=await readImageForVeo(cfg.imagePath);
+    }
+    if(cfg.kind==='reference_to_video') {
+      instance.referenceImages=[];
+      for(const filepath of cfg.referencePaths) {
+        instance.referenceImages.push({image:await readImageForVeo(filepath),referenceType:'asset'});
       }
-      const stat=await fs.stat(cfg.imagePath);
-      if(!stat.isFile()||stat.size<100||stat.size>10*1024*1024)throw new Error('Ảnh phải nhỏ hơn 10 MB');
-      const data=await fs.readFile(cfg.imagePath);
-      const png=data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
-      const jpeg=data[0]===0xff && data[1]===0xd8 && data[2]===0xff;
-      if(!png&&!jpeg)throw new Error('Nội dung ảnh không đúng định dạng JPEG/PNG');
-      instance.image={bytesBase64Encoded:data.toString('base64'),mimeType:png?'image/png':'image/jpeg'};
     }
     const data=await googlePost(endpoint(cfg.project,cfg.model,'predictLongRunning'),{
       instances:[instance],
@@ -130,6 +146,7 @@ async function submit(userData, spec) {
     const job={id:jobId,provider:'vertex-veo',status:'submitted',project:cfg.project,model:cfg.model,
       prompt:cfg.prompt,ratio:cfg.ratio,duration:cfg.duration,count:cfg.count,
       kind:cfg.kind,imageName:cfg.imagePath?path.basename(cfg.imagePath):null,
+      referenceNames:cfg.referencePaths.map(x=>path.basename(x)),
       operation:data.name,outputPrefix,outputs:[],createdAt:new Date().toISOString(),checkedAt:null,error:null};
     const items=await readJobs(userData);
     await saveJobs(userData,[job,...items]);
