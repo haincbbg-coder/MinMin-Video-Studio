@@ -463,21 +463,6 @@ $('veoSubmit').addEventListener('click', async () => {
     $('veoConsent').checked=false;
     veoMessage('Đã gửi tác vụ: '+job.id+'. Bấm Kiểm tra trạng thái sau khi Google xử lý.');
     await loadVeoJobs();
-setInterval(async () => {
-  if (veoPolling || veoBusy || document.visibilityState !== 'visible' ||
-      !['text_to_video','frames_to_video','ingredients_to_video'].includes(active)) return;
-  veoPolling = true;
-  try {
-    const jobs = await window.minmin.aiJobs();
-    const pending = jobs.find(x => x.status === 'submitted' || x.status === 'running');
-    if (pending) {
-      await window.minmin.aiRefresh(pending.id);
-      await loadVeoJobs();
-    }
-  } catch(error) {
-    veoMessage('Không thể tự kiểm tra trạng thái: '+error.message,true);
-  } finally { veoPolling = false; }
-}, 45000);
   } catch(error) {veoMessage('Không gửi được: '+error.message,true);}
   finally {veoBusy=false;$('veoSubmit').disabled=false;}
 });
@@ -498,3 +483,19 @@ $('veoJobs').addEventListener('click', async event => {
   finally {button.disabled=false;}
 });
 loadVeoJobs();
+setInterval(async () => {
+  if (veoPolling || veoBusy || document.visibilityState !== 'visible' ||
+      !['text_to_video','frames_to_video','ingredients_to_video'].includes(active)) return;
+  veoPolling = true;
+  try {
+    const jobs = await window.minmin.aiJobs();
+    const pending = jobs.find(x => x.status === 'submitted' || x.status === 'running');
+    if (pending) {
+      await window.minmin.aiRefresh(pending.id);
+      await loadVeoJobs();
+    }
+  } catch(error) {
+    veoMessage('Không thể tự kiểm tra trạng thái: '+error.message,true);
+  } finally { veoPolling = false; }
+}, 45000);
+
