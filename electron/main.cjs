@@ -1,9 +1,21 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net } = require('electron');
+const { pathToFileURL } = require('node:url');
+const { randomUUID } = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { processMedia, abortMedia } = require('./media.cjs');
 const { inspectMany, readHistory, addHistory } = require('./media-library.cjs');
 
+protocol.registerSchemesAsPrivileged([{
+  scheme: 'minminvideo', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true }
+}]);
+const previewTokens = new Map();
+function registerPreview(file) {
+  const token = randomUUID();
+  previewTokens.set(token, file);
+  if (previewTokens.size > 150) previewTokens.delete(previewTokens.keys().next().value);
+  return 'minminvideo://local/' + token;
+}
 const MAX_WORKFLOWS = 1000;
 const MAX_FILE_BYTES = 2_000_000;
 function storePath() { return path.join(app.getPath('userData'), 'workflows.json'); }
@@ -53,6 +65,18 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
 }
 app.whenReady().then(() => {
+  protocol.handle('minminvideo', async request => {
+    try {
+      const url = new URL(request.url);
+      if (url.hostname !== 'local') return new Response('Not found', { status: 404 });
+      const token = url.pathname.slice(1);
+      const file = previewTokens.get(token);
+      if (!file) return new Response('Not found', { status: 404 });
+      await fs.access(file);
+      const range = request.headers.get('range');
+      return net.fetch(pathToFileURL(file).toString(), { headers: range ? { range } : {} });
+    } catch { return new Response('Not found', { status: 404 }); }
+  });
   ipcMain.handle('workflows:load', loadWorkflows);
   ipcMain.handle('workflows:save', saveWorkflows);
   ipcMain.handle('folder:pick', async (event) => {
@@ -67,7 +91,16 @@ app.whenReady().then(() => {
     const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: 'minmin-output.mp4', filters: [{ name: 'MP4', extensions: ['mp4'] }] });
     return result.canceled ? null : result.filePath;
   });
-  ipcMain.handle('media:inspect', async (_event, files) => inspectMany(files));
+  ipcMain.handle('media:inspect', async (_event, files) => {
+    const items = await inspectMany(files);
+    return items.map(item => ({ ...item, preview: item.width && item.height ? registerPreview(item.file) : null }));
+  });
+  ipcMain.handle('media:previewHistory', async (_event, id) => {
+    const entry = (await readHistory(app.getPath('userData'))).find(x => x.id === id);
+    if (!entry) throw new Error('Không tìm thấy video');
+    await fs.access(entry.output);
+    return registerPreview(entry.output);
+  });
   ipcMain.handle('media:history', async () => readHistory(app.getPath('userData')));
   ipcMain.handle('media:openHistory', async (_event, id) => {
     if (typeof id !== 'string') throw new Error('Mã mục không hợp lệ');
