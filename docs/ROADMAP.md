@@ -70,4 +70,5 @@
 - [ ] Giá thành ước tính, quota, chi tiết lỗi theo provider và retry an toàn.
 - [ ] Polling tự động, tải nhiều file an toàn khi mất mạng, quản lý batch.
 - [x] Frames to Video (ảnh PNG/JPEG đầu tiên gửi Vertex AI, cần kiểm thử Google Cloud thật).
-- [ ] Ingredients to Video (nhiều ảnh tham chiếu), AI Image Studio, Text to Audio.
+- [x] Ingredients to Video: 1–3 ảnh JPEG/PNG tham chiếu theo Vertex AI REST (chưa thử model/quota thật).
+- [ ] AI Image Studio, Text to Audio.
