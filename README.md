@@ -76,3 +76,11 @@ npm start
 ```
 
 **Chưa kiểm thử giao diện bản 2.1 trên Windows.** Thử với bản sao video ngắn trước, nhất là 4K và nút Hủy. Bản này chưa có kéo-thả file hoặc hiển thị tiến độ phần trăm chính xác.
+
+## Sprint 2.2 — ảnh thu nhỏ và thư viện video
+
+Khi chọn đầu vào trong Ghép/Cắt Video, ứng dụng dùng FFmpeg lấy một khung hình làm ảnh thu nhỏ. Sau khi xuất thành công, mục **Video đã xuất** hiển thị thumbnail, tên, thời gian và nút mở video/mở thư mục. Lịch sử được lưu tại Electron userData và còn sau khi mở lại ứng dụng, tối đa 80 mục. Video vẫn nằm ở đường dẫn bố chọn; ứng dụng không sao chép video vào thư viện.
+
+Các file đã xuất từ **trước bản 2.2** sẽ chưa tự xuất hiện trong lịch sử. Ảnh thu nhỏ có thể trống nếu FFmpeg không trích được hình; không ảnh hưởng trực tiếp đến tác vụ xử lý. Không chuyển file chứa lịch sử/ảnh thumbnail lên GitHub hoặc chia sẻ khi chưa kiểm tra dữ liệu cá nhân.
+
+**Cần thử trên Windows:** đóng MinMin, `git pull`, `npm start`, chọn video và kiểm tra thumbnail. Xuất video thử, kiểm tra thẻ lịch sử và thử khởi động lại ứng dụng.
