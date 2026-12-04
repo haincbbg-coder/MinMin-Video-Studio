@@ -5,7 +5,8 @@ const labels = {
   nano_banana: 'AI Image Studio',
   text_to_audio: 'Text to Audio',
   merge: 'Ghép Video',
-  cut: 'Cắt Video'
+  cut: 'Cắt Video',
+  system_check: 'Kiểm tra hệ thống'
 };
 let workflows = [];
 let active = 'text_to_video';
@@ -19,7 +20,8 @@ function render() {
   $('heading').textContent = labels[active];
   const isMedia = active === 'merge' || active === 'cut';
   const isAiMedia = active === 'nano_banana' || active === 'text_to_audio';
-  $('workflowView').hidden = isMedia || isAiMedia;
+  $('workflowView').hidden = isMedia || isAiMedia || active === 'system_check';
+  $('systemCheckView').hidden = active !== 'system_check';
   $('aiMediaView').hidden = !isAiMedia;
   if(isAiMedia) {
     $('aiMediaHeading').textContent=active === 'nano_banana'?'AI Image Studio · Imagen 4':'Text to Audio · Cloud TTS';
@@ -644,3 +646,30 @@ window.minmin.appVersion()
     }
   })
   .catch(() => { /* Keep the fallback version if IPC is temporarily unavailable. */ });
+
+let checkingSystem=false;
+$('runSystemCheck').addEventListener('click',async()=>{
+  if(checkingSystem)return;
+  checkingSystem=true;
+  $('runSystemCheck').disabled=true;
+  const result=$('systemCheckResults');
+  result.textContent='Đang kiểm tra chương trình cục bộ...';
+  try {
+    const data=await window.minmin.diagnostics();
+    result.replaceChildren();
+    const summary=document.createElement('p');
+    summary.textContent='Hệ điều hành: '+data.os;
+    result.append(summary);
+    for(const [label,key] of [['FFmpeg','ffmpeg'],['FFprobe','ffprobe'],['Google Cloud CLI','gcloud'],['Đăng nhập Google Cloud','login']]){
+      const row=document.createElement('div');
+      row.className='diagnostic-row '+(data[key]?.ok?'ready':'not-ready');
+      const name=document.createElement('strong');
+      name.textContent=(data[key]?.ok?'✓ ':'✕ ')+label;
+      const detail=document.createElement('span');
+      detail.textContent=data[key]?.message||'Chưa kiểm tra';
+      row.append(name,detail);
+      result.append(row);
+    }
+  } catch(error){result.textContent='Không thể kiểm tra: '+error.message;}
+  finally{checkingSystem=false;$('runSystemCheck').disabled=false;}
+});
