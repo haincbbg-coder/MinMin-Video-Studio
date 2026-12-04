@@ -47,3 +47,14 @@
 .veo-job{background:#1b356d;border:1px solid #41629c;border-radius:13px;padding:16px;min-width:0}
 .veo-job strong{font-size:14px}.veo-job p{color:#bfd1ed;font-size:12px;overflow-wrap:anywhere}
 .veo-job-prompt{max-height:75px;overflow-y:auto;line-height:1.5}
+
+#aiMediaView .grid{max-width:900px;margin:20px 0}
+#aiMediaView input,#aiMediaView select,#aiMediaView textarea{font:inherit}
+.ai-media-project{display:block;max-width:450px;font-size:13px;font-weight:600}
+.ai-media-project input{display:block;width:100%;background:#203c77;border:1px solid #5372ac;border-radius:9px;color:white;padding:13px;margin-top:8px}
+#aiAudioLoadVoices{background:#284777;border:1px solid #5c7eae;color:#f0f6ff;border-radius:9px;padding:11px 16px}
+#aiMediaPreviewBox{margin-top:22px;border:1px solid #5472a1;background:#0f1e3c;padding:18px;border-radius:12px}
+#aiMediaPreviewImage{display:block;max-width:min(100%,700px);max-height:600px;object-fit:contain;margin:15px auto}
+#aiMediaPreviewAudio{display:block;width:100%;margin-top:18px}
+#aiMediaPreviewBox [hidden]{display:none!important}
+#aiMediaPreviewBox button{background:#294777;border:1px solid #5373a4;color:white;padding:9px 14px;border-radius:8px}
