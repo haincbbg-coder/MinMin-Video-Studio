@@ -131,3 +131,9 @@ Trong tab **Frames to Video**, dùng cùng cấu hình Google Cloud của Text t
 Ảnh được gửi tới API Vertex AI theo trường `instances[].image.bytesBase64Encoded`. Chỉ bật khi người dùng chọn ảnh và xác nhận tính phí. Tính năng chưa được kiểm chứng bằng tài khoản Google Cloud thực tế; các quyền, model và giới hạn quota phụ thuộc dự án.
 
 **Không gửi ảnh chứa dữ liệu nhạy cảm, thông tin nội bộ hoặc người chưa đồng ý sử dụng cho dịch vụ AI.**
+
+## Sprint 3C – Ingredients to Video (ảnh tham chiếu)
+
+Trong tab **Ingredients to Video**, MinMin cho phép chọn 1–3 ảnh PNG/JPEG làm `referenceImages` loại `asset` cho Veo 3.1 GA qua API Vertex AI. Mỗi ảnh giới hạn 10 MB, kiểm tra chữ ký file. Bản đầu giữ thời lượng **8 giây** và **1 kết quả** cho chế độ nhiều ảnh để tránh gửi cấu hình chưa kiểm chứng. Prompt mô tả phong cách/motion mong muốn. Tác vụ cần xác nhận có tính phí trước khi gửi.
+
+Để tránh nhầm: Text to Video, Frames to Video và Ingredients to Video **đã có luồng gửi API thật trong mã**, nhưng **chưa xác nhận tài khoản/Google Cloud project có quyền truy cập hay trả video thành công**. Những tính năng còn lại (AI Image Studio, Text to Audio) chưa kết nối provider.
