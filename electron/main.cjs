@@ -7,6 +7,7 @@ const { processMedia, abortMedia } = require('./media.cjs');
 const { inspectMany, readHistory, addHistory } = require('./media-library.cjs');
 const veo = require('./ai-veo.cjs');
 const aiMedia = require('./ai-media.cjs');
+const {inspectEnvironment} = require('./diagnostics.cjs');
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'minminvideo', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true }
@@ -68,6 +69,7 @@ function createWindow() {
 }
 app.whenReady().then(() => {
   ipcMain.handle('app:version', () => app.getVersion());
+  ipcMain.handle('app:diagnostics', () => inspectEnvironment());
   protocol.handle('minminvideo', async request => {
     try {
       const url = new URL(request.url);
