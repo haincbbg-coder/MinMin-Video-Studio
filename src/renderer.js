@@ -19,10 +19,20 @@ function render() {
   $('heading').textContent = labels[active];
   const isMedia = active === 'merge' || active === 'cut';
   $('workflowView').hidden = isMedia;
-  $('veoView').hidden = active !== 'text_to_video' && active !== 'frames_to_video';
-  $('veoHeading').textContent = active === 'frames_to_video'
-    ? 'Veo 3.1 · Tạo video từ ảnh' : 'Veo 3.1 · Tạo video từ văn bản';
+  $('veoView').hidden = !['text_to_video','frames_to_video','ingredients_to_video'].includes(active);
+  $('veoHeading').textContent = ({
+    text_to_video:'Veo 3.1 · Tạo video từ văn bản',
+    frames_to_video:'Veo 3.1 · Tạo video từ ảnh',
+    ingredients_to_video:'Veo 3.1 · Video từ ảnh tham chiếu'
+  })[active] || 'Veo 3.1';
   $('veoImageArea').hidden = active !== 'frames_to_video';
+  $('veoReferencesArea').hidden = active !== 'ingredients_to_video';
+  if(active === 'ingredients_to_video') {
+    $('veoDuration').value = '8';
+    $('veoCount').value = '1';
+  }
+  $('veoDuration').disabled = active === 'ingredients_to_video';
+  $('veoCount').disabled = active === 'ingredients_to_video';
   $('mediaView').hidden = !isMedia;
   if (isMedia) {
     $('mediaHeading').textContent = labels[active];
@@ -373,6 +383,16 @@ $('mediaRun').addEventListener('click', async () => {
 
 let veoBusy = false;
 let veoImagePath = null;
+let veoReferencePaths = [];
+$('veoPickReferences').addEventListener('click', async () => {
+  try {
+    const files=await window.minmin.aiPickReferences();
+    if(files.length) {
+      veoReferencePaths=files;
+      $('veoReferencesName').textContent=files.map(f=>f.split(/[\\/]/).pop()).join(' · ');
+    }
+  } catch(error) {veoMessage('Không chọn được ảnh: '+error.message,true);}
+});
 $('veoPickImage').addEventListener('click', async () => {
   try { const file=await window.minmin.aiPickImage(); if(file){veoImagePath=file;$('veoImageName').textContent=file.split(/[\\/]/).pop();} }
   catch(error) {veoMessage('Không chọn được ảnh: '+error.message,true);}
@@ -389,7 +409,7 @@ function renderVeoJobs(items) {
     const card = document.createElement('article');
     card.className = 'veo-job';
     const heading = document.createElement('strong');
-    heading.textContent = (job.kind==='image_to_video'?'Ảnh → Video · ':'Text → Video · ') + (job.model || 'Veo') + ' · ' + ({submitted:'Đã gửi',running:'Đang tạo',done:'Hoàn thành',error:'Lỗi'}[job.status] || job.status);
+    heading.textContent = (job.kind==='image_to_video'?'Ảnh → Video · ':job.kind==='reference_to_video'?'Ảnh tham chiếu → Video · ':'Text → Video · ') + (job.model || 'Veo') + ' · ' + ({submitted:'Đã gửi',running:'Đang tạo',done:'Hoàn thành',error:'Lỗi'}[job.status] || job.status);
     const info = document.createElement('p');
     info.textContent = new Date(job.createdAt).toLocaleString('vi-VN') + ' · ' + job.count + ' video · ' + job.duration + ' giây';
     const prompt = document.createElement('p');
@@ -422,10 +442,12 @@ $('veoSubmit').addEventListener('click', async () => {
     model:$('veoModel').value,prompt:$('veoPrompt').value.trim(),
     ratio:$('veoRatio').value,duration:Number($('veoDuration').value),
     count:Number($('veoCount').value),confirmPaid:true,
-    kind:active === 'frames_to_video'?'image_to_video':'text_to_video',
-    imagePath:active==='frames_to_video'?veoImagePath:null
+    kind:active === 'frames_to_video'?'image_to_video':active==='ingredients_to_video'?'reference_to_video':'text_to_video',
+    imagePath:active==='frames_to_video'?veoImagePath:null,
+    referencePaths:active==='ingredients_to_video'?veoReferencePaths:[]
   };
   if(spec.kind==='image_to_video'&&!spec.imagePath) return veoMessage('Cần chọn ảnh khung hình đầu tiên.',true);
+  if(spec.kind==='reference_to_video'&&!spec.referencePaths.length) return veoMessage('Cần chọn 1–3 ảnh tham chiếu.',true);
   if(!confirm('Gửi '+spec.count+' video '+spec.duration+' giây tới Google Cloud '+spec.model+'? Tác vụ này CÓ THỂ PHÁT SINH CHI PHÍ.')) return;
   veoBusy=true;$('veoSubmit').disabled=true;
   veoMessage('Đang gửi tác vụ tới Google Cloud...');
