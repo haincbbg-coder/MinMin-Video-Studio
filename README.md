@@ -84,3 +84,24 @@ Khi chọn đầu vào trong Ghép/Cắt Video, ứng dụng dùng FFmpeg lấy 
 Các file đã xuất từ **trước bản 2.2** sẽ chưa tự xuất hiện trong lịch sử. Ảnh thu nhỏ có thể trống nếu FFmpeg không trích được hình; không ảnh hưởng trực tiếp đến tác vụ xử lý. Không chuyển file chứa lịch sử/ảnh thumbnail lên GitHub hoặc chia sẻ khi chưa kiểm tra dữ liệu cá nhân.
 
 **Cần thử trên Windows:** đóng MinMin, `git pull`, `npm start`, chọn video và kiểm tra thumbnail. Xuất video thử, kiểm tra thẻ lịch sử và thử khởi động lại ứng dụng.
+
+## Sprint 2.3 – Video Workspace
+
+- Kéo video từ Windows Explorer vào vùng nét đứt, hoặc chọn bằng hộp thoại.
+- Kéo thả dòng video để đổi thứ tự; nút lên/xuống vẫn hoạt động.
+- Thumbnail có thể bấm để **Xem trước** trong ứng dụng, với controls phát/tạm dừng/tua (Chromium chỉ hỗ trợ một số codec).
+- Hiển thị thời lượng, độ phân giải, FPS cạnh mỗi video nguồn.
+- Thanh tiến độ phần trăm ước tính từ FFmpeg, có thể dao động do thời gian hoàn thiện tệp.
+- Lịch sử có ô tìm theo tên file, lọc Ghép/Cắt, và nút **Xem trước**.
+- Không xóa hoặc di chuyển video gốc; thumbnail/lịch sử chỉ lưu thông tin hiển thị.
+
+Cập nhật và thử trên Windows:
+
+```powershell
+cd "$env:USERPROFILE\\Downloads\\MinMin-Video-Studio"
+git pull
+npm run check
+npm start
+```
+
+**Lưu ý**: Sprint 2.3 đã kiểm tra cú pháp và đối chiếu mã nguồn giao diện/IPC, nhưng chưa có kiểm thử giao diện thực tế trên Windows. Preview phụ thuộc khả năng phát codec của Electron; nếu không mở được, dùng nút **Mở video** qua trình phát mặc định của Windows. Kéo thả file sử dụng `webUtils.getPathForFile` và cần thử trên Electron Windows đang cài.
