@@ -1,7 +1,8 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { processMedia, abortMedia } = require('./media.cjs');
+const { inspectMany, readHistory, addHistory } = require('./media-library.cjs');
 
 const MAX_WORKFLOWS = 1000;
 const MAX_FILE_BYTES = 2_000_000;
@@ -59,16 +60,46 @@ app.whenReady().then(() => {
     return result.canceled ? null : (result.filePaths[0] || null);
   });
   ipcMain.handle('media:pickInputs', async event => {
-    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Videos', extensions: ['mp4', 'mov', 'mkv', 'webm', 'avi'] }] });
+    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Videos', extensions: ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v', 'ts'] }] });
     return result.canceled ? [] : result.filePaths;
   });
   ipcMain.handle('media:pickOutput', async event => {
     const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: 'minmin-output.mp4', filters: [{ name: 'MP4', extensions: ['mp4'] }] });
     return result.canceled ? null : result.filePath;
   });
-  ipcMain.handle('media:run', (event, spec) => processMedia(spec, progress => {
-    if (!event.sender.isDestroyed()) event.sender.send('media:progress', progress);
-  }));
+  ipcMain.handle('media:inspect', async (_event, files) => inspectMany(files));
+  ipcMain.handle('media:history', async () => readHistory(app.getPath('userData')));
+  ipcMain.handle('media:openHistory', async (_event, id) => {
+    if (typeof id !== 'string') throw new Error('Mã mục không hợp lệ');
+    const entry = (await readHistory(app.getPath('userData'))).find(x => x.id === id);
+    if (!entry) throw new Error('Không tìm thấy mục lịch sử');
+    await fs.access(entry.output);
+    const error = await shell.openPath(entry.output);
+    if (error) throw new Error(error);
+    return true;
+  });
+  ipcMain.handle('media:revealHistory', async (_event, id) => {
+    if (typeof id !== 'string') throw new Error('Mã mục không hợp lệ');
+    const entry = (await readHistory(app.getPath('userData'))).find(x => x.id === id);
+    if (!entry) throw new Error('Không tìm thấy mục lịch sử');
+    await fs.access(entry.output);
+    shell.showItemInFolder(entry.output);
+    return true;
+  });
+  ipcMain.handle('media:run', async (event, spec) => {
+    const result = await processMedia(spec, progress => {
+      if (!event.sender.isDestroyed()) event.sender.send('media:progress', progress);
+    });
+    try {
+      await addHistory(app.getPath('userData'), {
+        output: result.output, mode: spec.mode, count: spec.inputs.length,
+        quality: spec.quality, layout: spec.layout
+      });
+    } catch (error) {
+      result.historyWarning = 'Video đã xuất, nhưng không lưu được lịch sử: ' + error.message;
+    }
+    return result;
+  });
   ipcMain.handle('media:cancel', () => abortMedia());
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
